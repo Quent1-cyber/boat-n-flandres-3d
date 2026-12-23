@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useMemo, useRef } from 'react';
+import { Suspense, type RefObject, useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
@@ -226,14 +226,16 @@ export function SceneCanvas({
         position: config.camera.position,
         fov: config.camera.fov,
         near: 0.25,
-        far: 50,
+        far: 140,
       }}
       gl={glConfig}
       className="h-full w-full touch-none"
     >
       <ResponsiveFovSync baseFov={config.camera.fov} />
       <EnvironmentScene ambiance={ambiance} isLowPower={isLowPower} />
-      <ProceduralCabin ambiance={ambiance} isLowPower={isLowPower} />
+      <Suspense fallback={null}>
+        <ProceduralCabin ambiance={ambiance} isLowPower={isLowPower} />
+      </Suspense>
       <CameraController
         defaultTarget={config.camera.target}
         cameraGoal={cameraGoal}

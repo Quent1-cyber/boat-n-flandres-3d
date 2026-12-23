@@ -1,8 +1,8 @@
-export type Ambiance = 'day' | 'sunset' | 'night' | 'snow';
+export type Ambiance = 'day' | 'sunset' | 'night';
 
 export type Locale = 'fr' | 'en';
 
-export type PhotoMode = 'jour' | 'crepuscule' | 'nuit' | 'hiver';
+export type PhotoMode = 'jour' | 'crepuscule' | 'nuit';
 
 export type Vec3 = [number, number, number];
 

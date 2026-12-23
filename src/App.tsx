@@ -4,7 +4,6 @@ import {
   ExternalLink,
   Moon,
   RotateCcw,
-  Snowflake,
   Sun,
   Sunset,
 } from 'lucide-react';
@@ -27,7 +26,6 @@ const AMBIANCE_ITEMS: Array<{ id: Ambiance; Icon: typeof Sun }> = [
   { id: 'day', Icon: Sun },
   { id: 'sunset', Icon: Sunset },
   { id: 'night', Icon: Moon },
-  { id: 'snow', Icon: Snowflake },
 ];
 
 function detectLowPowerDevice(): boolean {

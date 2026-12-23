@@ -61,13 +61,11 @@ export const UI_STRINGS: Record<Locale, UiStrings> = {
       day: { full: 'Jour', short: 'Jour', aria: 'Ambiance Jour' },
       sunset: { full: 'Crépuscule', short: 'Crép.', aria: 'Ambiance Crépuscule' },
       night: { full: 'Nuit', short: 'Nuit', aria: 'Ambiance Nuit' },
-      snow: { full: 'Neige', short: 'Neige', aria: 'Ambiance Neige' },
     },
     photoModeBadge: {
       jour: 'Jour',
       crepuscule: 'Crépuscule',
       nuit: 'Nuit',
-      hiver: 'Hiver',
     },
     card: {
       closeAria: 'Fermer la fiche',
@@ -99,13 +97,11 @@ export const UI_STRINGS: Record<Locale, UiStrings> = {
       day: { full: 'Day', short: 'Day', aria: 'Day lighting' },
       sunset: { full: 'Twilight', short: 'Dusk', aria: 'Twilight lighting' },
       night: { full: 'Night', short: 'Night', aria: 'Night lighting' },
-      snow: { full: 'Snow', short: 'Snow', aria: 'Snow lighting' },
     },
     photoModeBadge: {
       jour: 'Day',
       crepuscule: 'Twilight',
       nuit: 'Night',
-      hiver: 'Winter',
     },
     card: {
       closeAria: 'Close panel',

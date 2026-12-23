@@ -5,12 +5,12 @@ import { Anchor, Bath, BedDouble, Compass, Film, UtensilsCrossed, CookingPot } f
 import type { HotspotConfig } from '../types/scene';
 
 /**
- * Slightly inset occlusion volume inside the houseboat walls so front/side/rooftop badges
- * stay crisp while badges genuinely behind the far bulkhead soften gracefully.
+ * Occlusion volume matching only the opaque aft cabin walls (z = -3.95..+1.05),
+ * so transparent panoramic bow/side glass never dims visible interior/port badges.
  */
 const OCCLUSION_BOX = new THREE.Box3(
   new THREE.Vector3(-1.72, 0.72, -3.95),
-  new THREE.Vector3(1.72, 2.88, 3.65)
+  new THREE.Vector3(1.72, 2.88, 1.05)
 );
 
 interface HotspotProjectorProps {
