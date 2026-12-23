@@ -1,0 +1,339 @@
+{
+  "boat": {
+    "name": "Boat'n Flandres",
+    "subtitle": "Houseboat amarré au port de plaisance",
+    "airbnbUrl": "https://www.airbnb.fr/rooms/1289256370709773453",
+    "location": "Flandres, Hauts-de-France"
+  },
+  "camera": {
+    "position": [12.4, 5.9, 12.6],
+    "target": [0.0, 1.9, 0.1],
+    "fov": 45
+  },
+  "hotspots": [
+    {
+      "id": "exterieur",
+      "title": "Extérieur & Terrasse proue",
+      "shortTitle": "Extérieur",
+      "category": "exterieur",
+      "position": [0.65, 1.05, 5.15],
+      "cameraPos": [8.6, 3.9, 10.6],
+      "cameraTarget": [0.0, 1.75, 1.4],
+      "description": "Houseboat contemporain habillé de bardage bois clair sur double flotteur catamaran, amarré au calme le long d'un ponton bois dans le port de plaisance. Sa terrasse avant en bois sécurisée par des garde-corps inox donne directement sur le séjour par une large baie vitrée coulissante.",
+      "instructions": [
+        "Accès à bord par le ponton flottant en bois côté bâbord, directement de plain-pied sur la terrasse avant.",
+        "Éclairage extérieur chaleureux par spots encastrés sous la casquette de toit et bandeau LED latéral à la tombée de la nuit.",
+        "Merci de garder les chaînes inox de la terrasse avant accrochées en présence de jeunes enfants."
+      ],
+      "images": [
+        {
+          "url": "/images/exterieur/trois-quarts-tribord.avif",
+          "caption": "Vue trois-quarts tribord du houseboat sur ses flotteurs catamaran et son reflet dans le canal",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/exterieur/houseboat-nuit.avif",
+          "caption": "Ambiance nocturne sur le ponton avec le bandeau LED latéral et les spots sous la casquette",
+          "mode": "nuit"
+        },
+        {
+          "url": "/images/exterieur/facade-avant-sejour.avif",
+          "caption": "Façade avant avec grandes baies vitrées ouvertes sur le séjour et pare-battages blancs",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/exterieur/proue-ponton-canal.avif",
+          "caption": "Terrasse proue en bois, garde-corps inox et ponton flottant au bord de l'eau",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/exterieur/quai-babord-marina.avif",
+          "caption": "Accès bâbord par le ponton bois, grandes baies latérales et hublots ronds",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/exterieur/terrasse-proue-baie.avif",
+          "caption": "Terrasse avant donnant sur le port de plaisance et la baie coulissante du séjour",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/exterieur/poupe-escalier-rooftop.avif",
+          "caption": "Pont arrière côté poupe avec l'escalier extérieur menant au rooftop et l'accès ponton",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/exterieur/vue-port-plaisance.avif",
+          "caption": "Boat'n Flandres amarré dans le bassin calme du port de plaisance",
+          "mode": "jour"
+        }
+      ]
+    },
+    {
+      "id": "rooftop",
+      "title": "Rooftop panoramique",
+      "shortTitle": "Rooftop",
+      "category": "exterieur",
+      "position": [-0.15, 4.35, -1.65],
+      "cameraPos": [8.4, 6.8, 4.4],
+      "cameraTarget": [0.0, 3.35, -1.3],
+      "description": "Terrasse rooftop privative recouverte de gazon synthétique et ceinturée de garde-corps en inox, accessible depuis le pont arrière par un escalier extérieur à marches bois. Elle offre une vue dégagée à 360° sur le port de plaisance, les bateaux et les péniches amarrées.",
+      "instructions": [
+        "Accès par l'escalier extérieur situé sur le pont arrière (poupe), en tenant la main courante inox.",
+        "Vue panoramique sur tout le bassin du port de plaisance et les berges arborées.",
+        "Par prudence, éviter de monter sur le rooftop par temps de gel ou de fort vent."
+      ],
+      "images": [
+        {
+          "url": "/images/rooftop/terrasse-rooftop-gazon.avif",
+          "caption": "Grande terrasse rooftop en gazon synthétique bordée de garde-corps inox face au bassin",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/rooftop/vue-panoramique-peniches.avif",
+          "caption": "Vue panoramique depuis le rooftop sur les péniches amarrées et les berges verdoyantes",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/rooftop/vue-port-plaisance.avif",
+          "caption": "Perspective sur le port de plaisance et les bateaux au mouillage depuis la rambarde inox",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/rooftop/acces-escalier-rooftop.avif",
+          "caption": "Escalier extérieur à marches bois reliant le pont arrière au rooftop",
+          "mode": "jour"
+        }
+      ]
+    },
+    {
+      "id": "sejour-cinema",
+      "title": "Séjour panoramique & Cinéma",
+      "shortTitle": "Séjour & Cinéma",
+      "category": "interieur",
+      "position": [2.05, 2.42, 2.95],
+      "cameraPos": [7.6, 2.9, 5.8],
+      "cameraTarget": [0.4, 1.7, 2.4],
+      "description": "Pièce de vie très lumineuse entourée sur trois côtés de grandes baies vitrées pleine hauteur avec vue directe sur l'eau. Elle réunit un canapé en velours côtelé beige avec coussins terracotta, des tables basses gigognes en verre, un pouf tressé blanc et un écran de projection sur trépied avec rideaux occultants et stores vénitiens pour vos soirées cinéma.",
+      "instructions": [
+        "Pour passer en mode cinéma, fermer les rideaux occultants gris anthracite de la baie avant et abaisser les stores vénitiens latéraux.",
+        "Déplier l'écran de projection sur son trépied face au canapé en velours côtelé.",
+        "Éclairage d'ambiance par bandeaux LED linéaires intégrés au plafond."
+      ],
+      "images": [
+        {
+          "url": "/images/sejour-cinema/sejour-panoramique-canal.avif",
+          "caption": "Vue d'ensemble du séjour baigné de lumière entre les deux baies panoramiques",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/sejour-cinema/soiree-cinema-ecran-projection.avif",
+          "caption": "Configuration soirée cinéma : rideaux occultants tirés, stores baissés et écran sur trépied",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/sejour-cinema/ecran-projection-baie-vitree.avif",
+          "caption": "Écran de projection installé devant la baie vitrée tribord face au port de plaisance",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/sejour-cinema/canape-velours-cotele-baies.avif",
+          "caption": "Canapé en velours côtelé clair et tables basses gigognes en verre le long des baies",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/sejour-cinema/vue-proue-terrasse-canal.avif",
+          "caption": "Perspective vers la terrasse avant et le canal depuis le salon",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/sejour-cinema/salon-cuisine-espace-repas.avif",
+          "caption": "Espace de vie ouvert réunissant salon, kitchenette équipée et coin repas",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/sejour-cinema/entree-baies-coulissantes.avif",
+          "caption": "Entrée par les grandes baies coulissantes donnant sur le séjour",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/sejour-cinema/detail-coussins-canape.avif",
+          "caption": "Détail du velours côtelé beige, plaid doux et coussins terracotta",
+          "mode": "jour"
+        }
+      ]
+    },
+    {
+      "id": "espace-repas",
+      "title": "Espace repas face au port",
+      "shortTitle": "Espace repas",
+      "category": "interieur",
+      "position": [2.15, 1.15, 0.45],
+      "cameraPos": [7.5, 2.8, 1.5],
+      "cameraTarget": [0.5, 1.8, 0.3],
+      "description": "Coin repas convivial côté tribord composé d'une table ronde à plateau bois sur pied tulipe noir et de quatre chaises transparentes aux pieds bois, dressée de vaisselle noire et verres à pied. Situé entre un hublot rond et la grande baie panoramique, il bénéficie d'une vue directe sur les bateaux du port et dispose de la climatisation réversible.",
+      "instructions": [
+        "La climatisation réversible murale située au-dessus de la table permet de chauffer ou rafraîchir rapidement toute la pièce de vie.",
+        "Un radiateur électrique d'appoint complète le confort thermique près de la baie vitrée.",
+        "Pensez à fermer les baies vitrées lorsque la climatisation ou le chauffage fonctionne."
+      ],
+      "images": [
+        {
+          "url": "/images/espace-repas/table-repas-hublot-baies.avif",
+          "caption": "Table ronde et chaises transparentes entre le hublot tribord et la baie panoramique",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/espace-repas/coin-repas-vue-marina.avif",
+          "caption": "Vue panoramique sur les bateaux du port depuis le coin repas et le pouf tressé",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/espace-repas/table-ronde-climatisation.avif",
+          "caption": "Espace repas avec climatisation réversible murale et accès au couloir des cabines",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/espace-repas/espace-repas-cuisine-ouverte.webp",
+          "caption": "Connexion directe entre la table ronde dressée et la kitchenette équipée",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/espace-repas/table-dressee-perspective.avif",
+          "caption": "Table dressée pour quatre convives avec perspective sur la terrasse avant",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/espace-repas/table-hublot-chaises.avif",
+          "caption": "Hublot rond noir au-dessus de la table ronde et des quatre chaises design",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/espace-repas/detail-vaisselle-noire-marina.avif",
+          "caption": "Vaisselle noire mate, verres à pied et vue paisible sur la marina",
+          "mode": "jour"
+        }
+      ]
+    },
+    {
+      "id": "cuisine",
+      "title": "Cuisine équipée",
+      "shortTitle": "Cuisine",
+      "category": "interieur",
+      "position": [-2.05, 3.05, 1.25],
+      "cameraPos": [-8.2, 3.4, 4.4],
+      "cameraTarget": [-0.6, 1.85, 0.5],
+      "description": "Kitchenette contemporaine intégrée côté bâbord avec façades gris anthracite mat, plan de travail en bois massif éclairé par LED sous-meubles et hublot rond au-dessus de l'évier noir. Équipée d'une plaque induction 2 feux, d'une cafetière à capsules et de rangements hauts et bas.",
+      "instructions": [
+        "Plaque induction 2 feux : utilisez les commandes tactiles et veillez à laisser la surface refroidir avant nettoyage.",
+        "Cafetière à capsules Krups posée sur le plan de travail à droite de la plaque.",
+        "Interrupteur d'éclairage LED sous les meubles hauts pour cuisiner confortablement en soirée."
+      ],
+      "images": [
+        {
+          "url": "/images/cuisine/cuisine-equipee-hublot.avif",
+          "caption": "Kitchenette gris anthracite mat, plan de travail bois et hublot rond central",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/cuisine/evier-noir-hublot-plan-bois.avif",
+          "caption": "Évier noir avec robinet col de cygne, lampe ambrée et vue par le hublot",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/cuisine/plaque-induction-cafetiere.avif",
+          "caption": "Plaque induction 2 feux, cafetière à capsules et éclairage LED sous-meuble",
+          "mode": "jour"
+        }
+      ]
+    },
+    {
+      "id": "salle-de-bain",
+      "title": "Salle de bain & Douche",
+      "shortTitle": "Salle de bain",
+      "category": "interieur",
+      "position": [2.1, 2.85, -1.15],
+      "cameraPos": [7.5, 2.8, -1.6],
+      "cameraTarget": [0.5, 1.75, -1.2],
+      "description": "Salle d'eau moderne côté tribord avec cabine de douche vitrée habillée de panneaux effet marbre noir veiné et éclairage d'ambiance LED, meuble vasque blanc suspendu avec miroir rétroéclairé, sèche-serviettes mural anthracite et WC marin sous hublot dépoli.",
+      "instructions": [
+        "WC marin : ne jeter que du papier toilette en quantité modérée (aucune lingette ni objet hygiénique).",
+        "Sèche-serviettes électrique anthracite à commande murale près de la porte.",
+        "Le hublot dépoli préserve votre intimité tout en apportant la lumière naturelle."
+      ],
+      "images": [
+        {
+          "url": "/images/salle-de-bain/douche-marbre-hublot.avif",
+          "caption": "Cabine de douche effet marbre noir veiné, meuble vasque blanc et hublot dépoli",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/salle-de-bain/salle-de-bain-vue-ensemble.avif",
+          "caption": "Vue complète de la salle de bain : douche vitrée, miroir rétroéclairé et WC marin",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/salle-de-bain/entree-douche-led-couloir.avif",
+          "caption": "Ambiance lumineuse LED bleutée de la douche vue depuis le couloir",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/salle-de-bain/seche-serviettes-wc.avif",
+          "caption": "Sèche-serviettes mural anthracite, sol effet bois et coin WC",
+          "mode": "jour"
+        }
+      ]
+    },
+    {
+      "id": "cabines",
+      "title": "Les 2 Cabines doubles",
+      "shortTitle": "Cabines",
+      "category": "nuit",
+      "position": [1.85, 1.35, -4.15],
+      "cameraPos": [7.4, 3.2, -8.0],
+      "cameraTarget": [0.0, 1.75, -3.0],
+      "description": "Deux cabines indépendantes à l'arrière du bateau, chacune dotée d'un lit double confortable, d'un hublot rond ouvrant et d'un chauffage dédié. La cabine 1 (« Bonjour », côté bâbord) dispose de tiroirs sous le lit et de patères bois ; la cabine 2 (« Let's Stay in Bed », côté tribord) profite d'un accès direct par porte vitrée sur le pont arrière au ras de l'eau et d'un mini-projecteur sur tablette.",
+      "instructions": [
+        "Cabine 1 (bâbord) : lit double avec tiroir de rangement, hublot vers le ponton, radiateur électrique et patères murales.",
+        "Cabine 2 (tribord) : lit double, hublot sur le port, mini-projecteur sur la tablette tête de lit et porte vitrée vers le pont arrière.",
+        "Des serviettes de bain sont préparées sur chaque lit pour votre arrivée."
+      ],
+      "images": [
+        {
+          "url": "/images/cabines/cabine-2-acces-pont-arriere.avif",
+          "caption": "Cabine 2 côté tribord avec lit double, hublot rond et porte vitrée sur le pont arrière",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/cabines/cabine-2-terrasse-arriere.avif",
+          "caption": "Ouverture directe de la cabine 2 sur le pont arrière en bois et le port de plaisance",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/cabines/cabine-2-lit-double-hublot.avif",
+          "caption": "Cabine 2 (« Let's Stay in Bed ») avec tablette bois et mini-projecteur en tête de lit",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/cabines/cabine-2-hublot-marina.avif",
+          "caption": "Vue sur les bateaux de la marina à travers le hublot rond de la cabine 2",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/cabines/cabine-1-vue-ensemble.avif",
+          "caption": "Cabine 1 (« Bonjour ») avec lit double, tiroir de rangement, patères bois et chauffage",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/cabines/cabine-1-lit-double-hublot.avif",
+          "caption": "Atmosphère cosy de la cabine 1 avec bandeau LED au plafond et hublot rond",
+          "mode": "jour"
+        },
+        {
+          "url": "/images/cabines/cabine-1-hublot-ponton.avif",
+          "caption": "Hublot ouvrant de la cabine 1 donnant sur le ponton et la berge verdoyante",
+          "mode": "jour"
+        }
+      ]
+    }
+  ]
+}
