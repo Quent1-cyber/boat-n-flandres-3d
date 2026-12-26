@@ -687,8 +687,26 @@ export function HouseboatArchitecture({
 
       {/* Overhanging dark anthracite roof fascia, slatted bow soffit & recessed spotlights */}
       <group name="roof-overhang-fascia">
-        <mesh position={[0, 3.11, 0.25]} castShadow receiveShadow material={mats.anthracite}>
-          <boxGeometry args={[4.18, 0.18, 9.64]} />
+        {/* Main roof slab from bow (+5.07) back to rear cabin wall line (-4.18) */}
+        <mesh position={[0, 3.11, 0.445]} castShadow receiveShadow material={mats.anthracite}>
+          <boxGeometry args={[4.18, 0.18, 9.25]} />
+        </mesh>
+        {/* Stern roof overhang split around the rooftop staircase cutout (x: -1.58..-0.44, z: -4.68..-4.18) */}
+        <mesh position={[0.825, 3.11, -4.43]} castShadow receiveShadow material={mats.anthracite}>
+          <boxGeometry args={[2.53, 0.18, 0.5]} />
+        </mesh>
+        <mesh position={[-1.835, 3.11, -4.43]} castShadow receiveShadow material={mats.anthracite}>
+          <boxGeometry args={[0.51, 0.18, 0.5]} />
+        </mesh>
+        {/* Clean dark coping trim framing the stairwell notch inner & side edges */}
+        <mesh position={[-1.01, 3.21, -4.165]} material={mats.gasket}>
+          <boxGeometry args={[1.18, 0.03, 0.03]} />
+        </mesh>
+        <mesh position={[-0.425, 3.21, -4.43]} material={mats.gasket}>
+          <boxGeometry args={[0.03, 0.03, 0.52]} />
+        </mesh>
+        <mesh position={[-1.595, 3.21, -4.43]} material={mats.gasket}>
+          <boxGeometry args={[0.03, 0.03, 0.52]} />
         </mesh>
         <mesh position={[0, 3.21, 5.05]} material={mats.gasket}>
           <boxGeometry args={[4.2, 0.04, 0.06]} />

@@ -52,13 +52,14 @@ export function HouseboatRooftop({
     const turf = rooftopTurfTex.clone();
     turf.wrapS = THREE.RepeatWrapping;
     turf.wrapT = THREE.RepeatWrapping;
-    turf.repeat.set(2.4, 3.6);
+    // ExtrudeGeometry uses world-space meter UVs, so 0.62 repeats/m matches prior density seamlessly
+    turf.repeat.set(0.62, 0.62);
     turf.needsUpdate = true;
 
     const stair = deckWoodTex.clone();
     stair.wrapS = THREE.RepeatWrapping;
     stair.wrapT = THREE.RepeatWrapping;
-    stair.repeat.set(0.5, 0.25);
+    stair.repeat.set(0.28, 0.55);
     stair.needsUpdate = true;
 
     const foliage = foliageDenseTex.clone();
@@ -197,8 +198,80 @@ export function HouseboatRooftop({
     };
   }, [clonedMaps, roofBoxFrontPbr, roofBoxSidePbr, bannerTex, isWarmLit, isNight]);
 
+  // Single notched synthetic turf deck matching the stern staircase cutout (acces-escalier-rooftop.avif)
+  const turfGeo = useMemo(() => {
+    const shape = new THREE.Shape();
+    // Shape (x, y) rotated -PI/2 around X maps to world (x, z_extrude, -y) -> y_shape = -z_world
+    shape.moveTo(-1.95, -1.9);
+    shape.lineTo(1.95, -1.9);
+    shape.lineTo(1.95, 4.58);
+    shape.lineTo(-0.4, 4.58);
+    shape.lineTo(-0.4, 4.12);
+    shape.lineTo(-1.6, 4.12);
+    shape.lineTo(-1.6, 4.58);
+    shape.lineTo(-1.95, 4.58);
+    shape.closePath();
+
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.03,
+      bevelEnabled: false,
+    });
+    geo.rotateX(-Math.PI / 2);
+    return geo;
+  }, []);
+
+  // Single outer curved stainless handrail (z = -4.68) seamlessly joining the port rooftop rail,
+  // plus rounded free-end elbow on the straight stern guardrail facing the stairs (terrasse-rooftop-gazon.avif)
+  const stairRailGeos = useMemo(() => {
+    const outerCurve = new THREE.CatmullRomCurve3(
+      [
+        new THREE.Vector3(-0.18, 1.16, -4.68),
+        new THREE.Vector3(-0.56, 1.98, -4.68),
+        new THREE.Vector3(-1.0, 2.93, -4.68),
+        new THREE.Vector3(-1.42, 3.84, -4.68),
+        new THREE.Vector3(-1.56, 4.14, -4.68),
+        new THREE.Vector3(-1.68, 4.19, -4.68),
+        new THREE.Vector3(-1.84, 4.19, -4.65),
+        new THREE.Vector3(-1.92, 4.17, -4.54),
+      ],
+      false,
+      'catmullrom',
+      0.35
+    );
+    const outerRail = new THREE.TubeGeometry(outerCurve, 44, 0.022, 10, false);
+
+    // Smooth 90-degree downward bend at the straight end of the stern rooftop guardrail (no return angle)
+    const sternEndCurve = new THREE.CatmullRomCurve3(
+      [
+        new THREE.Vector3(-0.88, 4.17, -4.14),
+        new THREE.Vector3(-0.96, 4.16, -4.14),
+        new THREE.Vector3(-1.0, 4.11, -4.14),
+        new THREE.Vector3(-1.0, 4.02, -4.14),
+      ],
+      false,
+      'catmullrom',
+      0.35
+    );
+    const sternEndBend = new THREE.TubeGeometry(sternEndCurve, 16, 0.023, 10, false);
+
+    // Subtle white AC refrigerant pipe curving from port side of AC unit into rear cabin wall
+    const acPipeCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-1.82, 0.78, -4.34),
+      new THREE.Vector3(-1.88, 0.78, -4.31),
+      new THREE.Vector3(-1.88, 0.72, -4.22),
+      new THREE.Vector3(-1.82, 0.72, -4.2),
+    ]);
+    const acPipe = new THREE.TubeGeometry(acPipeCurve, 12, 0.022, 8, false);
+
+    return { outerRail, sternEndBend, acPipe };
+  }, []);
+
   useEffect(() => {
     return () => {
+      turfGeo.dispose();
+      stairRailGeos.outerRail.dispose();
+      stairRailGeos.sternEndBend.dispose();
+      stairRailGeos.acPipe.dispose();
       clonedMaps.turf.dispose();
       clonedMaps.stair.dispose();
       clonedMaps.foliage.dispose();
@@ -207,7 +280,7 @@ export function HouseboatRooftop({
       bannerTex.dispose();
       Object.values(mats).forEach((m) => m.dispose());
     };
-  }, [clonedMaps, roofBoxFrontPbr, roofBoxSidePbr, bannerTex, mats]);
+  }, [turfGeo, stairRailGeos, clonedMaps, roofBoxFrontPbr, roofBoxSidePbr, bannerTex, mats]);
 
   useFrame((_, rawDelta) => {
     if (!isWarmLit || !lanternLightRef.current) return;
@@ -220,33 +293,41 @@ export function HouseboatRooftop({
 
   const stanchions = useMemo<Array<[number, number]>>(
     () => [
+      // Starboard rail (meets the straight stern rail at z = -4.14)
       [1.92, 1.85],
       [1.92, 0.3],
       [1.92, -1.25],
       [1.92, -2.8],
-      [1.92, -4.35],
-      [0.95, -4.35],
-      [0.0, -4.35],
-      [-0.95, -4.35],
+      [1.92, -4.14],
+      // Straight stern rail facing the stairs (extends cleanly to x = -1.00, no return corner)
+      [0.95, -4.14],
+      [-0.02, -4.14],
+      // Port rail (extends to port-stern corner where it transitions into the outer stair handrail)
       [-1.92, 1.85],
       [-1.92, 0.3],
       [-1.92, -1.25],
       [-1.92, -2.8],
-      [-1.92, -4.35],
+      [-1.92, -4.54],
     ],
     []
   );
 
+  // 10 wooden treads climbing parallel to the stern wall (x: -0.26 -> -1.48, y: 0.56 -> 3.20)
+  // Bottom lands to the left of the AC unit (facing stern); upper flight passes >1.3m above the AC unit
   const stairSteps = useMemo(() => {
-    const count = 9;
+    const count = 10;
     return Array.from({ length: count }, (_, i) => {
       const t = (i + 0.5) / count;
       return {
-        y: THREE.MathUtils.lerp(0.68, 3.06, t),
-        z: THREE.MathUtils.lerp(-5.36, -4.18, t),
+        x: THREE.MathUtils.lerp(-0.26, -1.48, t),
+        y: THREE.MathUtils.lerp(0.56, 3.2, t),
       };
     });
   }, []);
+
+  // Positive Z rotation tilts local +Y toward -X (dx = -1.22, dy = +2.64)
+  const stairSlopeAngle = Math.atan2(1.22, 2.64);
+  const stairStringerLength = Math.hypot(1.22, 2.64);
 
   const renderPlanter = (key: string, pos: [number, number, number], rotY = 0) => (
     <group key={key} position={pos} rotation={[0, rotY, 0]}>
@@ -327,13 +408,8 @@ export function HouseboatRooftop({
         </mesh>
       </group>
 
-      {/* Seamless photographic synthetic turf rooftop deck */}
-      <mesh position={[0, 3.215, -0.775]} receiveShadow material={mats.turf}>
-        <boxGeometry args={[3.9, 0.03, 5.35]} />
-      </mesh>
-      <mesh position={[0.525, 3.215, -3.925]} receiveShadow material={mats.turf}>
-        <boxGeometry args={[2.85, 0.03, 0.95]} />
-      </mesh>
+      {/* Seamless photographic synthetic turf rooftop deck notched cleanly around stair arrival */}
+      <mesh position={[0, 3.2, 0]} geometry={turfGeo} receiveShadow material={mats.turf} />
 
       {/* Habited Rooftop: L-Shaped Fabric Corner Sofa, Slatted Table, 2 Canvas Loungers & Planters */}
       <group name="rooftop-furniture" position={[0, 3.23, 0]}>
@@ -416,7 +492,7 @@ export function HouseboatRooftop({
 
         {/* Anthracite planters with lush foliage */}
         {renderPlanter('planter-bow-stbd', [1.22, 0, 1.48], 0)}
-        {renderPlanter('planter-stern-stbd', [1.46, 0, -3.72], Math.PI / 2)}
+        {renderPlanter('planter-stern-stbd', [1.46, 0, -3.52], Math.PI / 2)}
       </group>
 
       {isWarmLit && (
@@ -443,23 +519,41 @@ export function HouseboatRooftop({
           </group>
         ))}
 
+        {/* Free-end vertical stanchion of the straight stern guardrail facing the stairs (x = -1.00, z = -4.14) */}
+        <group position={[-1.0, 3.2, -4.14]}>
+          <mesh position={[0, 0.015, 0]} material={mats.stainless}>
+            <cylinderGeometry args={[0.048, 0.052, 0.025, 10]} />
+          </mesh>
+          <mesh position={[0, 0.42, 0]} castShadow material={mats.stainless}>
+            <cylinderGeometry args={[0.022, 0.022, 0.84, 10]} />
+          </mesh>
+        </group>
+        <mesh geometry={stairRailGeos.sternEndBend} castShadow material={mats.stainless} />
+
         {[
-          { y: 4.17, r: 0.023, mat: mats.stainless },
-          { y: 3.84, r: 0.009, mat: mats.cable },
-          { y: 3.52, r: 0.009, mat: mats.cable },
-        ].map(({ y, r, mat }) => (
-          <group key={y}>
-            <mesh position={[1.92, y, -1.25]} rotation={[Math.PI / 2, 0, 0]} material={mat}>
-              <cylinderGeometry args={[r, r, 6.24, 10]} />
-            </mesh>
-            <mesh position={[-1.92, y, -1.25]} rotation={[Math.PI / 2, 0, 0]} material={mat}>
-              <cylinderGeometry args={[r, r, 6.24, 10]} />
-            </mesh>
-            <mesh position={[0.485, y, -4.35]} rotation={[0, 0, Math.PI / 2]} material={mat}>
-              <cylinderGeometry args={[r, r, 2.9, 10]} />
-            </mesh>
-          </group>
-        ))}
+          { y: 4.17, r: 0.023, mat: mats.stainless, sternEndX: -0.89 },
+          { y: 3.84, r: 0.009, mat: mats.cable, sternEndX: -1.0 },
+          { y: 3.52, r: 0.009, mat: mats.cable, sternEndX: -1.0 },
+        ].map(({ y, r, mat, sternEndX }) => {
+          const sternLen = 1.92 - sternEndX;
+          const sternCenterX = (1.92 + sternEndX) / 2;
+          return (
+            <group key={y}>
+              {/* Starboard continuous rail ending cleanly at stern guardrail line z = -4.14 */}
+              <mesh position={[1.92, y, -1.145]} rotation={[Math.PI / 2, 0, 0]} material={mat}>
+                <cylinderGeometry args={[r, r, 6.02, 10]} />
+              </mesh>
+              {/* Port continuous rail running to port-stern corner z = -4.54 */}
+              <mesh position={[-1.92, y, -1.345]} rotation={[Math.PI / 2, 0, 0]} material={mat}>
+                <cylinderGeometry args={[r, r, 6.42, 10]} />
+              </mesh>
+              {/* Straight stern rail extending past cutout face to x = -1.00 (no return corner) */}
+              <mesh position={[sternCenterX, y, -4.14]} rotation={[0, 0, Math.PI / 2]} material={mat}>
+                <cylinderGeometry args={[r, r, sternLen, 10]} />
+              </mesh>
+            </group>
+          );
+        })}
 
         <mesh position={[-1.95, 3.76, -0.5]} rotation={[0, -Math.PI / 2, 0]} material={mats.banner}>
           <planeGeometry args={[3.7, 0.72]} />
@@ -469,51 +563,72 @@ export function HouseboatRooftop({
         </mesh>
       </group>
 
-      {/* Exterior wooden-step staircase at stern-port */}
+      {/* Exterior wooden-step staircase parallel to stern facade, climbing above the white AC unit */}
       <group name="stern-rooftop-stairs">
-        {[-1.78, -1.06].map((sx) => (
+        {/* Two inclined stainless steel stringers parallel to rear cabin wall (z = -4.24 & z = -4.68) */}
+        {[-4.24, -4.68].map((sz) => (
           <mesh
-            key={sx}
-            position={[sx, 1.88, -4.77]}
-            rotation={[0.455, 0, 0]}
+            key={`str-${sz}`}
+            position={[-0.87, 1.88, sz]}
+            rotation={[0, 0, stairSlopeAngle]}
             castShadow
             material={mats.stainless}
           >
-            <boxGeometry args={[0.052, 2.95, 0.095]} />
+            <boxGeometry args={[0.09, stairStringerLength, 0.044]} />
           </mesh>
         ))}
-        {[-1.78, -1.06].map((sx) => (
-          <mesh
-            key={`hr-${sx}`}
-            position={[sx, 2.48, -4.86]}
-            rotation={[0.455, 0, 0]}
-            material={mats.stainless}
-          >
-            <cylinderGeometry args={[0.021, 0.021, 2.85, 10]} />
+
+        {/* Single outer curved stainless handrail (z = -4.68) joining the port rooftop rail (no inner handrail) */}
+        <mesh geometry={stairRailGeos.outerRail} castShadow material={mats.stainless} />
+
+        {/* Support balusters on outer handrail side ONLY (z = -4.68) */}
+        <mesh position={[-0.22, 0.86, -4.68]} rotation={[0, 0, -0.13]} material={mats.stainless}>
+          <cylinderGeometry args={[0.017, 0.017, 0.62, 8]} />
+        </mesh>
+        <mesh position={[-0.86, 2.245, -4.68]} material={mats.stainless}>
+          <cylinderGeometry args={[0.015, 0.015, 0.77, 8]} />
+        </mesh>
+
+        {/* Top outer vertical brace anchored to port-stern roof edge */}
+        <group position={[-1.6, 3.2, -4.68]}>
+          <mesh position={[0, 0.015, 0]} material={mats.stainless}>
+            <cylinderGeometry args={[0.042, 0.046, 0.024, 10]} />
           </mesh>
-        ))}
+          <mesh position={[0, 0.485, 0]} castShadow material={mats.stainless}>
+            <cylinderGeometry args={[0.019, 0.019, 0.97, 10]} />
+          </mesh>
+        </group>
+
+        {/* 10 horizontal wooden stair treads oriented perpendicular to rear wall */}
         {stairSteps.map((step, i) => (
           <mesh
             key={i}
-            position={[-1.42, step.y, step.z]}
+            position={[step.x, step.y, -4.46]}
             castShadow
             receiveShadow
             material={mats.stairStep}
           >
-            <boxGeometry args={[0.68, 0.048, 0.23]} />
+            <boxGeometry args={[0.21, 0.044, 0.44]} />
           </mesh>
         ))}
       </group>
 
-      {/* White AC heat-pump outdoor unit */}
-      <group position={[-1.42, 0.9, -4.42]}>
+      {/* White AC heat-pump outdoor unit tucked cleanly in the port-stern corner beneath the upper stairs */}
+      <group name="stern-ac-unit" position={[-1.52, 0.87, -4.36]}>
+        {/* Anti-vibration mounting feet resting on stern deck (y = 0.56) */}
+        {[-0.22, 0.22].map((fx) => (
+          <mesh key={fx} position={[fx, -0.29, 0]} material={mats.anthracite}>
+            <boxGeometry args={[0.06, 0.04, 0.26]} />
+          </mesh>
+        ))}
         <mesh castShadow receiveShadow material={mats.acWhite}>
-          <boxGeometry args={[0.72, 0.56, 0.28]} />
+          <boxGeometry args={[0.62, 0.54, 0.28]} />
         </mesh>
-        <mesh position={[-0.1, 0, -0.145]} rotation={[Math.PI / 2, 0, 0]} material={mats.acGrille}>
-          <cylinderGeometry args={[0.2, 0.2, 0.015, 16]} />
+        <mesh position={[-0.08, 0, -0.145]} rotation={[Math.PI / 2, 0, 0]} material={mats.acGrille}>
+          <cylinderGeometry args={[0.19, 0.19, 0.015, 16]} />
         </mesh>
       </group>
+      <mesh geometry={stairRailGeos.acPipe} material={mats.acWhite} />
     </group>
   );
 }
