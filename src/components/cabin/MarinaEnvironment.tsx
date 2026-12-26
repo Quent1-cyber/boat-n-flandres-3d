@@ -169,8 +169,7 @@ function createGrassTuftGeometry(): THREE.BufferGeometry {
 function createWindFoliageMaterial(
   map: THREE.CanvasTexture,
   windUniform: { value: number },
-  swayAmp: number,
-  ambiance: Ambiance
+  swayAmp: number
 ): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({
     map,
@@ -179,7 +178,7 @@ function createWindFoliageMaterial(
     side: THREE.DoubleSide,
     roughness: 0.82,
     metalness: 0.02,
-    envMapIntensity: ambiance === 'night' ? 0.55 : 0.9,
+    envMapIntensity: 0.9,
   });
 
   mat.onBeforeCompile = (shader) => {
@@ -207,7 +206,7 @@ transformed.x += windX * windMask;
 transformed.z += windZ * windMask;`
       );
   };
-  mat.customProgramCacheKey = () => `marina-wind-foliage-${swayAmp.toFixed(3)}-${ambiance}`;
+  mat.customProgramCacheKey = () => `marina-wind-foliage-${swayAmp.toFixed(3)}`;
   return mat;
 }
 
@@ -275,17 +274,28 @@ function createGableTriangleGeometry(widthX: number, peakH: number, thicknessZ: 
   return geo;
 }
 
-/** Animated waterfront reed & cattail clump */
+const REED_STALKS = [
+  { x: 0, z: 0, h: 1.12, tiltX: 0.08, tiltZ: -0.05, cattail: true },
+  { x: 0.15, z: 0.08, h: 0.94, tiltX: -0.1, tiltZ: 0.12, cattail: true },
+  { x: -0.13, z: 0.1, h: 0.86, tiltX: 0.14, tiltZ: 0.08, cattail: false },
+  { x: 0.08, z: -0.14, h: 0.8, tiltX: -0.15, tiltZ: -0.08, cattail: false },
+  { x: -0.17, z: -0.08, h: 1.0, tiltX: 0.05, tiltZ: -0.14, cattail: true },
+  { x: 0.22, z: -0.04, h: 0.75, tiltX: -0.08, tiltZ: 0.18, cattail: false },
+];
+
+/** Animated waterfront reed & cattail clump sharing 2 memoized materials across all clumps */
 function ReedClump({
   position,
   rotationY = 0,
   scale = 1,
-  ambiance,
+  stalkMat,
+  headMat,
 }: {
   position: [number, number, number];
   rotationY?: number;
   scale?: number;
-  ambiance: Ambiance;
+  stalkMat: THREE.MeshStandardMaterial;
+  headMat: THREE.MeshStandardMaterial;
 }) {
   const ref = useRef<THREE.Group>(null);
   const phase = position[0] * 1.1 + position[2] * 0.7;
@@ -297,31 +307,16 @@ function ReedClump({
     ref.current.rotation.x = Math.cos(t * 1.05 + phase) * 0.032;
   });
 
-  const stalkColor =
-    ambiance === 'night' ? '#1a3022' : ambiance === 'sunset' ? '#646e38' : '#496e35';
-  const headColor = ambiance === 'night' ? '#2c2019' : '#5e3c27';
-
-  const stalks = [
-    { x: 0, z: 0, h: 1.12, tiltX: 0.08, tiltZ: -0.05, cattail: true },
-    { x: 0.15, z: 0.08, h: 0.94, tiltX: -0.1, tiltZ: 0.12, cattail: true },
-    { x: -0.13, z: 0.1, h: 0.86, tiltX: 0.14, tiltZ: 0.08, cattail: false },
-    { x: 0.08, z: -0.14, h: 0.8, tiltX: -0.15, tiltZ: -0.08, cattail: false },
-    { x: -0.17, z: -0.08, h: 1.0, tiltX: 0.05, tiltZ: -0.14, cattail: true },
-    { x: 0.22, z: -0.04, h: 0.75, tiltX: -0.08, tiltZ: 0.18, cattail: false },
-  ];
-
   return (
     <group ref={ref} position={position} rotation={[0, rotationY, 0]} scale={scale}>
-      {stalks.map((s, idx) => (
+      {REED_STALKS.map((s, idx) => (
         <group key={idx} position={[s.x, 0, s.z]} rotation={[s.tiltX, 0, s.tiltZ]}>
-          <mesh position={[0, s.h / 2, 0]}>
+          <mesh position={[0, s.h / 2, 0]} material={stalkMat}>
             <cylinderGeometry args={[0.011, 0.022, s.h, 5]} />
-            <meshStandardMaterial color={stalkColor} roughness={0.86} />
           </mesh>
           {s.cattail && (
-            <mesh position={[0, s.h - 0.14, 0]}>
+            <mesh position={[0, s.h - 0.14, 0]} material={headMat}>
               <capsuleGeometry args={[0.026, 0.13, 4, 6]} />
-              <meshStandardMaterial color={headColor} roughness={0.95} />
             </mesh>
           )}
         </group>
@@ -350,7 +345,13 @@ const TREE_PLACEMENTS: TreePlacement[] = [
   { x: -14.6, y: 1.08, z: 11.4, height: 6.7, spread: 2.8, seed: 47 },
   { x: -12.4, y: 0.95, z: 19.8, height: 6.5, spread: 2.8, seed: 59 },
   { x: -13.8, y: 0.98, z: 29.5, height: 6.9, spread: 3.0, seed: 67 },
-  // Continuous tree line along the opposite canal bank (+X)
+  // Second woodland backdrop row closing the empty space behind & beside the Flemish houses
+  { x: -18.5, y: 1.08, z: 14.8, height: 7.2, spread: 3.3, seed: 109 },
+  { x: -21.5, y: 1.12, z: 10.2, height: 7.5, spread: 3.4, seed: 113 },
+  { x: -23.4, y: 1.16, z: 1.2, height: 7.6, spread: 3.4, seed: 127 },
+  { x: -23.8, y: 1.16, z: -11.8, height: 7.4, spread: 3.3, seed: 131 },
+  { x: -23.2, y: 1.14, z: -24.0, height: 7.3, spread: 3.2, seed: 137 },
+  // Continuous front tree line along the opposite canal bank (+X)
   { x: 21.8, y: 0.86, z: -30.0, height: 7.0, spread: 3.1, seed: 73 },
   { x: 22.4, y: 0.86, z: -20.5, height: 6.6, spread: 2.9, seed: 79 },
   { x: 21.6, y: 0.86, z: -11.4, height: 6.8, spread: 3.0, seed: 61 },
@@ -358,6 +359,13 @@ const TREE_PLACEMENTS: TreePlacement[] = [
   { x: 21.8, y: 0.86, z: 5.2, height: 6.7, spread: 2.9, seed: 83 },
   { x: 22.8, y: 0.88, z: 13.8, height: 6.2, spread: 2.6, seed: 97 },
   { x: 22.2, y: 0.86, z: 24.0, height: 6.9, spread: 3.0, seed: 103 },
+  // Staggered second woodland row closing the empty grass behind the opposite canal bank
+  { x: 26.2, y: 0.9, z: -25.0, height: 7.4, spread: 3.4, seed: 149 },
+  { x: 26.5, y: 0.9, z: -15.5, height: 7.6, spread: 3.5, seed: 151 },
+  { x: 26.0, y: 0.9, z: -7.0, height: 7.5, spread: 3.4, seed: 157 },
+  { x: 26.4, y: 0.9, z: 1.4, height: 7.8, spread: 3.5, seed: 163 },
+  { x: 26.0, y: 0.9, z: 9.8, height: 7.3, spread: 3.3, seed: 167 },
+  { x: 26.5, y: 0.9, z: 19.0, height: 7.5, spread: 3.4, seed: 173 },
 ];
 
 const REED_PLACEMENTS: Array<{ pos: [number, number, number]; scale: number; rot: number }> = [
@@ -384,11 +392,62 @@ const BUSH_PLACEMENTS: Array<{ pos: [number, number, number]; scale: [number, nu
   { pos: [-9.2, 1.2, -11.2], scale: [1.3, 0.9, 1.5] },
   { pos: [-8.4, 1.15, 8.8], scale: [1.4, 0.9, 1.7] },
   { pos: [-9.5, 1.2, 16.5], scale: [1.6, 1.0, 2.0] },
-  { pos: [20.4, 1.05, -14.2], scale: [1.7, 1.0, 2.1] },
-  { pos: [20.6, 1.05, -6.5], scale: [1.5, 0.95, 1.8] },
-  { pos: [20.3, 1.05, 2.4], scale: [1.8, 1.05, 2.2] },
-  { pos: [20.5, 1.05, 11.2], scale: [1.6, 1.0, 1.9] },
+  // Woodland undergrowth filling the front-left bank & gaps behind Flemish houses
+  { pos: [-15.2, 1.32, 15.8], scale: [2.2, 1.35, 2.5] },
+  { pos: [-17.8, 1.4, 12.6], scale: [2.0, 1.25, 2.2] },
+  { pos: [-22.4, 1.55, 6.2], scale: [2.4, 1.6, 3.2] },
+  { pos: [-22.8, 1.55, -5.5], scale: [2.4, 1.6, 3.2] },
+  { pos: [-22.5, 1.55, -16.5], scale: [2.4, 1.6, 3.2] },
+  // Dense continuous riverside bushes & undergrowth along the opposite canal bank
+  { pos: [20.4, 1.05, -22.0], scale: [1.8, 1.15, 2.4] },
+  { pos: [20.4, 1.05, -14.2], scale: [1.7, 1.05, 2.2] },
+  { pos: [20.6, 1.05, -6.5], scale: [1.6, 1.05, 2.1] },
+  { pos: [20.3, 1.05, 2.4], scale: [1.8, 1.1, 2.3] },
+  { pos: [20.5, 1.05, 11.2], scale: [1.7, 1.1, 2.2] },
+  { pos: [20.4, 1.05, 19.5], scale: [1.9, 1.15, 2.4] },
+  { pos: [24.2, 1.28, -19.0], scale: [2.4, 1.55, 3.4] },
+  { pos: [24.4, 1.28, -9.8], scale: [2.4, 1.55, 3.4] },
+  { pos: [24.2, 1.28, -0.8], scale: [2.5, 1.6, 3.5] },
+  { pos: [24.4, 1.28, 8.2], scale: [2.4, 1.55, 3.4] },
+  { pos: [24.2, 1.28, 17.0], scale: [2.4, 1.55, 3.4] },
 ];
+
+const MARINA_COLORS = {
+  white: new THREE.Color('#ffffff'),
+  black: new THREE.Color('#000000'),
+  nightTint: new THREE.Color('#5c6b7c'),
+  sunsetTint: new THREE.Color('#f2dbc9'),
+  grassDay: new THREE.Color('#4a7534'),
+  grassSunset: new THREE.Color('#5e6d36'),
+  grassNight: new THREE.Color('#1b301c'),
+  pontoonDay: new THREE.Color('#f2ede6'),
+  pontoonNight: new THREE.Color('#7c8896'),
+  boardwalkDay: new THREE.Color('#e8e2d9'),
+  boardwalkNight: new THREE.Color('#74808e'),
+  concreteDay: new THREE.Color('#8d969e'),
+  concreteNight: new THREE.Color('#586472'),
+  foliageDay: new THREE.Color('#ffffff'),
+  foliageSunset: new THREE.Color('#e0c59f'),
+  foliageNight: new THREE.Color('#556576'),
+  brickNight: new THREE.Color('#768292'),
+  roofNight: new THREE.Color('#6e7b8c'),
+  boatWinWarm: new THREE.Color('#ffb357'),
+  houseWinWarm: new THREE.Color('#ffbe6b'),
+  treelineDay: new THREE.Color('#ffffff'),
+  treelineSunset: new THREE.Color('#b68696'),
+  treelineNight: new THREE.Color('#1a2b42'),
+  canalBedDay: new THREE.Color('#ffffff'),
+  canalBedSunset: new THREE.Color('#8a7e84'),
+  canalBedNight: new THREE.Color('#263850'),
+  waterDay: new THREE.Color('#0f3644'),
+  waterSunset: new THREE.Color('#1a3048'),
+  waterNight: new THREE.Color('#061424'),
+  reedStalkDay: new THREE.Color('#496e35'),
+  reedStalkSunset: new THREE.Color('#646e38'),
+  reedStalkNight: new THREE.Color('#1a3022'),
+  reedHeadDay: new THREE.Color('#5e3c27'),
+  reedHeadNight: new THREE.Color('#2c2019'),
+};
 
 export function MarinaEnvironment({ ambiance, textures, isLowPower }: MarinaEnvironmentProps) {
   const isWarmLit = ambiance === 'sunset' || ambiance === 'night';
@@ -400,10 +459,12 @@ export function MarinaEnvironment({ ambiance, textures, isLowPower }: MarinaEnvi
     () => createWaterNormalTextures(waterTexSize),
     [waterTexSize]
   );
-  const canalBedTex = useMemo(() => createCanalBedTexture(ambiance, 256), [ambiance]);
+  // Generate base canvas textures ONCE (never re-created on ambiance switch; tinted in useFrame)
+  const canalBedTex = useMemo(() => createCanalBedTexture('day', 256), []);
   const barkPbr = useMemo(() => createBarkPBR(isLowPower ? 256 : 512), [isLowPower]);
   const foliageCardTex = useMemo(() => createFoliageBranchTexture(), []);
-  const treelineTex = useMemo(() => createTreelineRingTexture(ambiance), [ambiance]);
+  const treelineTex = useMemo(() => createTreelineRingTexture('day'), []);
+  const waterNormalScale = useMemo(() => new THREE.Vector2(0.34, 0.34), []);
 
   // Clone real seamless textures with exact real-world meter tiling
   const clonedTex = useMemo(() => {
@@ -422,7 +483,6 @@ export function MarinaEnvironment({ ambiance, textures, isLowPower }: MarinaEnvi
       boardwalk: clone(textures.deckWood, 0.85, 36.0),
       hedgeFoliage: clone(textures.foliageDense, 3.2, 1.4),
       bushFoliage: clone(textures.foliageDense, 2.2, 2.2),
-      treeCoreFoliage: clone(textures.foliageDense, 2.0, 2.0),
       brickWall: clone(textures.flemishBrick, 2.4, 1.6),
       brickGable: clone(textures.flemishBrick, 1.0, 1.0),
       roofTiles: clone(textures.roofTiles, 2.8, 1.8),
@@ -434,8 +494,6 @@ export function MarinaEnvironment({ ambiance, textures, isLowPower }: MarinaEnvi
   const cruiser2Ref = useRef<THREE.Group>(null);
   const bargeRef = useRef<THREE.Group>(null);
   const ropesGroupRef = useRef<THREE.Group>(null);
-  const foliageInstRef = useRef<THREE.InstancedMesh>(null);
-  const grassTuftsRef = useRef<THREE.InstancedMesh>(null);
   const waterMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
   const lampLightRefs = useRef<Array<THREE.PointLight | null>>([]);
   const windUniform = useRef({ value: 0 });
@@ -443,8 +501,8 @@ export function MarinaEnvironment({ ambiance, textures, isLowPower }: MarinaEnvi
   const elapsedRef = useRef(0);
 
   const foliageCardMat = useMemo(
-    () => createWindFoliageMaterial(foliageCardTex, windUniform.current, 0.085, ambiance),
-    [foliageCardTex, ambiance]
+    () => createWindFoliageMaterial(foliageCardTex, windUniform.current, 0.085),
+    [foliageCardTex]
   );
 
   const {
@@ -469,6 +527,7 @@ export function MarinaEnvironment({ ambiance, textures, isLowPower }: MarinaEnvi
     }> = [];
 
     const leafPalette = ['#8db564', '#7aa353', '#6a9248', '#9cc272', '#5d8440', '#82aa5a'];
+    const innerLeafPalette = ['#4b6e35', '#557a3c', '#436430', '#5e8442'];
 
     for (const tree of TREE_PLACEMENTS) {
       const rng = createRng(tree.seed * 131 + 17);
@@ -524,18 +583,35 @@ export function MarinaEnvironment({ ambiance, textures, isLowPower }: MarinaEnvi
       }
 
       const topPt = trunkPts[3];
-      const topCount = isLowPower ? 5 : 8;
+      const topCount = isLowPower ? 6 : 10;
       for (let c = 0; c < topCount; c++) {
-        const s = (1.38 + rng() * 0.88) * (tree.spread / 2.6);
+        const s = (1.38 + rng() * 0.9) * (tree.spread / 2.6);
         leaves.push({
           pos: [
-            topPt.x + (rng() - 0.5) * 1.4,
-            topPt.y + rng() * 1.1,
-            topPt.z + (rng() - 0.5) * 1.4,
+            topPt.x + (rng() - 0.5) * 1.45,
+            topPt.y + rng() * 1.15,
+            topPt.z + (rng() - 0.5) * 1.45,
           ],
-          rot: [(rng() - 0.5) * 0.35, rng() * Math.PI * 2, (rng() - 0.5) * 0.35],
+          rot: [(rng() - 0.5) * 0.38, rng() * Math.PI * 2, (rng() - 0.5) * 0.38],
           scale: [s, s * 0.92, s],
           tint: leafPalette[Math.floor(rng() * leafPalette.length)],
+        });
+      }
+
+      // Shaded inner canopy branch clusters (replaces the old geometric sphere core cleanly)
+      const innerCenter = trunkCurve.getPointAt(0.76);
+      const innerCount = isLowPower ? 5 : 8;
+      for (let c = 0; c < innerCount; c++) {
+        const s = (1.35 + rng() * 0.72) * (tree.spread / 2.6);
+        leaves.push({
+          pos: [
+            innerCenter.x + (rng() - 0.5) * 1.35,
+            innerCenter.y + (rng() - 0.25) * 1.15,
+            innerCenter.z + (rng() - 0.5) * 1.35,
+          ],
+          rot: [(rng() - 0.5) * 0.55, rng() * Math.PI * 2, (rng() - 0.5) * 0.55],
+          scale: [s, s * (0.88 + rng() * 0.25), s],
+          tint: innerLeafPalette[Math.floor(rng() * innerLeafPalette.length)],
         });
       }
     }
@@ -587,9 +663,10 @@ export function MarinaEnvironment({ ambiance, textures, isLowPower }: MarinaEnvi
     };
   }, [isLowPower]);
 
-  useEffect(() => {
-    const inst = foliageInstRef.current;
-    if (!inst) return;
+  // Build & populate foliage InstancedMesh synchronously before frame 0 so matrices & instanceColor
+  // exist prior to first WebGL shader compile (zero missing-leaves flash on initial load)
+  const foliageMesh = useMemo(() => {
+    const inst = new THREE.InstancedMesh(foliageCardGeo, foliageCardMat, foliageInstances.length);
     const dummy = new THREE.Object3D();
     const color = new THREE.Color();
 
@@ -602,54 +679,49 @@ export function MarinaEnvironment({ ambiance, textures, isLowPower }: MarinaEnvi
       inst.setMatrixAt(i, dummy.matrix);
 
       color.set(item.tint);
-      if (isNight) color.multiplyScalar(0.32);
-      else if (isSunset) color.lerp(new THREE.Color('#8c6b42'), 0.26);
       inst.setColorAt(i, color);
     }
     inst.instanceMatrix.needsUpdate = true;
     if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
-  }, [foliageInstances, isNight, isSunset]);
-
-  useEffect(() => {
-    const inst = grassTuftsRef.current;
-    if (!inst) return;
-    const dummy = new THREE.Object3D();
-    for (let i = 0; i < grassTufts.length; i++) {
-      const t = grassTufts[i];
-      dummy.position.set(...t.pos);
-      dummy.rotation.set(0, t.rotY, 0);
-      dummy.scale.set(t.s, t.s, t.s);
-      dummy.updateMatrix();
-      inst.setMatrixAt(i, dummy.matrix);
-    }
-    inst.instanceMatrix.needsUpdate = true;
-  }, [grassTufts]);
+    inst.castShadow = true;
+    inst.receiveShadow = true;
+    inst.frustumCulled = false;
+    inst.computeBoundingSphere();
+    return inst;
+  }, [foliageCardGeo, foliageCardMat, foliageInstances]);
 
   const mats = useMemo(() => {
-    const nightTint = isNight ? '#5c6b7c' : isSunset ? '#f2dbc9' : '#ffffff';
-
     const canalBed = new THREE.MeshStandardMaterial({
       map: canalBedTex,
       roughness: 0.95,
+      color: '#ffffff',
     });
     const bankGrassPort = new THREE.MeshStandardMaterial({
       map: clonedTex.bankGrassPort,
       bumpMap: clonedTex.bankGrassPort,
       bumpScale: 0.032,
       roughness: 0.96,
-      color: nightTint,
+      color: '#ffffff',
     });
     const bankGrassFar = new THREE.MeshStandardMaterial({
       map: clonedTex.bankGrassFar,
       bumpMap: clonedTex.bankGrassFar,
       bumpScale: 0.032,
       roughness: 0.96,
-      color: nightTint,
+      color: '#ffffff',
     });
     const grassTuft = new THREE.MeshStandardMaterial({
-      color: isNight ? '#1b301c' : isSunset ? '#5e6d36' : '#4a7534',
+      color: '#4a7534',
       roughness: 0.9,
       side: THREE.DoubleSide,
+    });
+    const reedStalk = new THREE.MeshStandardMaterial({
+      color: '#496e35',
+      roughness: 0.86,
+    });
+    const reedHead = new THREE.MeshStandardMaterial({
+      color: '#5e3c27',
+      roughness: 0.95,
     });
     const bark = new THREE.MeshStandardMaterial({
       map: barkPbr.map,
@@ -663,7 +735,7 @@ export function MarinaEnvironment({ ambiance, textures, isLowPower }: MarinaEnvi
       bumpMap: clonedTex.pontoonDeck,
       bumpScale: 0.03,
       roughness: 0.88,
-      color: isNight ? '#7c8896' : '#f2ede6',
+      color: '#f2ede6',
     });
     const pontoonJoist = new THREE.MeshStandardMaterial({
       color: '#2b2824',
@@ -674,10 +746,10 @@ export function MarinaEnvironment({ ambiance, textures, isLowPower }: MarinaEnvi
       bumpMap: clonedTex.boardwalk,
       bumpScale: 0.025,
       roughness: 0.9,
-      color: isNight ? '#74808e' : '#e8e2d9',
+      color: '#e8e2d9',
     });
     const concrete = new THREE.MeshStandardMaterial({
-      color: isNight ? '#586472' : '#8d969e',
+      color: '#8d969e',
       roughness: 0.9,
       metalness: 0.04,
     });
@@ -686,21 +758,14 @@ export function MarinaEnvironment({ ambiance, textures, isLowPower }: MarinaEnvi
       bumpMap: clonedTex.hedgeFoliage,
       bumpScale: 0.038,
       roughness: 0.92,
-      color: nightTint,
+      color: '#ffffff',
     });
     const bush = new THREE.MeshStandardMaterial({
       map: clonedTex.bushFoliage,
       bumpMap: clonedTex.bushFoliage,
       bumpScale: 0.04,
       roughness: 0.9,
-      color: nightTint,
-    });
-    const treeCore = new THREE.MeshStandardMaterial({
-      map: clonedTex.treeCoreFoliage,
-      bumpMap: clonedTex.treeCoreFoliage,
-      bumpScale: 0.035,
-      roughness: 0.92,
-      color: isNight ? '#34463a' : isSunset ? '#a89668' : '#7ea862',
+      color: '#ffffff',
     });
     const galvanized = new THREE.MeshStandardMaterial({
       color: '#b4c2d0',
@@ -736,8 +801,8 @@ export function MarinaEnvironment({ ambiance, textures, isLowPower }: MarinaEnvi
       roughness: 0.08,
       metalness: 0.35,
       clearcoat: 1.0,
-      emissive: new THREE.Color(isWarmLit ? '#ffb357' : '#000000'),
-      emissiveIntensity: isNight ? 0.88 : isWarmLit ? 0.4 : 0,
+      emissive: new THREE.Color('#000000'),
+      emissiveIntensity: 0,
     });
     const houseWindow = new THREE.MeshPhysicalMaterial({
       color: '#1f2d3d',
@@ -745,8 +810,8 @@ export function MarinaEnvironment({ ambiance, textures, isLowPower }: MarinaEnvi
       metalness: 0.25,
       clearcoat: 1.0,
       reflectivity: 0.92,
-      emissive: new THREE.Color(isWarmLit ? '#ffbe6b' : '#000000'),
-      emissiveIntensity: isNight ? 1.15 : isWarmLit ? 0.45 : 0,
+      emissive: new THREE.Color('#000000'),
+      emissiveIntensity: 0,
     });
     const lifebuoyOrange = new THREE.MeshStandardMaterial({
       color: '#d9542b',
@@ -757,14 +822,14 @@ export function MarinaEnvironment({ ambiance, textures, isLowPower }: MarinaEnvi
       bumpMap: clonedTex.brickWall,
       bumpScale: 0.038,
       roughness: 0.9,
-      color: isNight ? '#768292' : '#ffffff',
+      color: '#ffffff',
     });
     const brickGable = new THREE.MeshStandardMaterial({
       map: clonedTex.brickGable,
       bumpMap: clonedTex.brickGable,
       bumpScale: 0.038,
       roughness: 0.9,
-      color: isNight ? '#768292' : '#ffffff',
+      color: '#ffffff',
     });
     const roofTiles = new THREE.MeshStandardMaterial({
       map: clonedTex.roofTiles,
@@ -772,7 +837,7 @@ export function MarinaEnvironment({ ambiance, textures, isLowPower }: MarinaEnvi
       bumpScale: 0.048,
       roughness: 0.72,
       metalness: 0.08,
-      color: isNight ? '#6e7b8c' : '#ffffff',
+      color: '#ffffff',
     });
     const dormerTiles = new THREE.MeshStandardMaterial({
       map: clonedTex.dormerTiles,
@@ -792,11 +857,12 @@ export function MarinaEnvironment({ ambiance, textures, isLowPower }: MarinaEnvi
     const lampGlow = new THREE.MeshStandardMaterial({
       color: '#fff6e0',
       emissive: new THREE.Color('#ffbe6b'),
-      emissiveIntensity: isNight ? 3.2 : isWarmLit ? 1.8 : 0.15,
+      emissiveIntensity: 0.15,
       toneMapped: false,
     });
     const treelineRing = new THREE.MeshBasicMaterial({
       map: treelineTex,
+      color: '#ffffff',
       transparent: false,
       alphaTest: 0.5,
       side: THREE.BackSide,
@@ -806,7 +872,7 @@ export function MarinaEnvironment({ ambiance, textures, isLowPower }: MarinaEnvi
     const jettyAo = new THREE.MeshBasicMaterial({
       color: '#030b12',
       transparent: true,
-      opacity: isNight ? 0.42 : 0.3,
+      opacity: 0.3,
       depthWrite: false,
     });
 
@@ -815,6 +881,8 @@ export function MarinaEnvironment({ ambiance, textures, isLowPower }: MarinaEnvi
       bankGrassPort,
       bankGrassFar,
       grassTuft,
+      reedStalk,
+      reedHead,
       bark,
       pontoonDeck,
       pontoonJoist,
@@ -822,7 +890,6 @@ export function MarinaEnvironment({ ambiance, textures, isLowPower }: MarinaEnvi
       concrete,
       hedge,
       bush,
-      treeCore,
       galvanized,
       castIron,
       bollardBlue,
@@ -842,10 +909,30 @@ export function MarinaEnvironment({ ambiance, textures, isLowPower }: MarinaEnvi
       treelineRing,
       jettyAo,
     };
-  }, [canalBedTex, clonedTex, barkPbr, treelineTex, isWarmLit, isNight, isSunset]);
+  }, [canalBedTex, clonedTex, barkPbr, treelineTex]);
+
+  // Build & populate grass tufts InstancedMesh synchronously before frame 0
+  const grassTuftsMesh = useMemo(() => {
+    const inst = new THREE.InstancedMesh(grassTuftGeo, mats.grassTuft, grassTufts.length);
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < grassTufts.length; i++) {
+      const t = grassTufts[i];
+      dummy.position.set(...t.pos);
+      dummy.rotation.set(0, t.rotY, 0);
+      dummy.scale.set(t.s, t.s, t.s);
+      dummy.updateMatrix();
+      inst.setMatrixAt(i, dummy.matrix);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+    inst.frustumCulled = false;
+    inst.computeBoundingSphere();
+    return inst;
+  }, [grassTuftGeo, mats.grassTuft, grassTufts]);
 
   useEffect(() => {
     return () => {
+      foliageMesh.dispose();
+      grassTuftsMesh.dispose();
       waterNormal.dispose();
       waterBump.dispose();
       canalBedTex.dispose();
@@ -866,6 +953,8 @@ export function MarinaEnvironment({ ambiance, textures, isLowPower }: MarinaEnvi
       Object.values(mats).forEach((m) => m.dispose());
     };
   }, [
+    foliageMesh,
+    grassTuftsMesh,
     waterNormal,
     waterBump,
     canalBedTex,
@@ -886,9 +975,10 @@ export function MarinaEnvironment({ ambiance, textures, isLowPower }: MarinaEnvi
     mats,
   ]);
 
-  // Continuous water drift, asynchronous boat buoyancy, rope flex & lamp breathing
+  // Continuous water drift, asynchronous boat buoyancy, rope flex & smooth ambiance interpolation
   useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
+    const alpha = 1 - Math.exp(-7.5 * dt);
     elapsedRef.current += dt;
     const t = elapsedRef.current;
     windUniform.current.value = t;
@@ -901,7 +991,83 @@ export function MarinaEnvironment({ ambiance, textures, isLowPower }: MarinaEnvi
     if (waterMatRef.current) {
       const pulse = 0.34 + Math.sin(t * 0.9) * 0.048;
       waterMatRef.current.normalScale.set(pulse, pulse);
+      waterMatRef.current.color.lerp(
+        isNight ? MARINA_COLORS.waterNight : isSunset ? MARINA_COLORS.waterSunset : MARINA_COLORS.waterDay,
+        alpha
+      );
+      waterMatRef.current.roughness = THREE.MathUtils.lerp(
+        waterMatRef.current.roughness,
+        isNight ? 0.08 : 0.09,
+        alpha
+      );
+      waterMatRef.current.envMapIntensity = THREE.MathUtils.lerp(
+        waterMatRef.current.envMapIntensity,
+        isNight ? 1.1 : isSunset ? 1.58 : 1.5,
+        alpha
+      );
     }
+
+    // Smoothly interpolate all marina material tints & window/lamp glows (0 shader recompiles)
+    const foliageTintTarget = isNight
+      ? MARINA_COLORS.nightTint
+      : isSunset
+        ? MARINA_COLORS.sunsetTint
+        : MARINA_COLORS.white;
+    mats.bankGrassPort.color.lerp(foliageTintTarget, alpha);
+    mats.bankGrassFar.color.lerp(foliageTintTarget, alpha);
+    mats.hedge.color.lerp(foliageTintTarget, alpha);
+    mats.bush.color.lerp(foliageTintTarget, alpha);
+    mats.grassTuft.color.lerp(
+      isNight ? MARINA_COLORS.grassNight : isSunset ? MARINA_COLORS.grassSunset : MARINA_COLORS.grassDay,
+      alpha
+    );
+    mats.reedStalk.color.lerp(
+      isNight ? MARINA_COLORS.reedStalkNight : isSunset ? MARINA_COLORS.reedStalkSunset : MARINA_COLORS.reedStalkDay,
+      alpha
+    );
+    mats.reedHead.color.lerp(isNight ? MARINA_COLORS.reedHeadNight : MARINA_COLORS.reedHeadDay, alpha);
+    mats.pontoonDeck.color.lerp(isNight ? MARINA_COLORS.pontoonNight : MARINA_COLORS.pontoonDay, alpha);
+    mats.boardwalk.color.lerp(isNight ? MARINA_COLORS.boardwalkNight : MARINA_COLORS.boardwalkDay, alpha);
+    mats.concrete.color.lerp(isNight ? MARINA_COLORS.concreteNight : MARINA_COLORS.concreteDay, alpha);
+    foliageCardMat.color.lerp(
+      isNight ? MARINA_COLORS.foliageNight : isSunset ? MARINA_COLORS.foliageSunset : MARINA_COLORS.foliageDay,
+      alpha
+    );
+    foliageCardMat.envMapIntensity = THREE.MathUtils.lerp(
+      foliageCardMat.envMapIntensity,
+      isNight ? 0.55 : 0.9,
+      alpha
+    );
+    mats.brickWall.color.lerp(isNight ? MARINA_COLORS.brickNight : MARINA_COLORS.white, alpha);
+    mats.brickGable.color.lerp(isNight ? MARINA_COLORS.brickNight : MARINA_COLORS.white, alpha);
+    mats.roofTiles.color.lerp(isNight ? MARINA_COLORS.roofNight : MARINA_COLORS.white, alpha);
+    mats.treelineRing.color.lerp(
+      isNight ? MARINA_COLORS.treelineNight : isSunset ? MARINA_COLORS.treelineSunset : MARINA_COLORS.treelineDay,
+      alpha
+    );
+    mats.canalBed.color.lerp(
+      isNight ? MARINA_COLORS.canalBedNight : isSunset ? MARINA_COLORS.canalBedSunset : MARINA_COLORS.canalBedDay,
+      alpha
+    );
+    mats.jettyAo.opacity = THREE.MathUtils.lerp(mats.jettyAo.opacity, isNight ? 0.42 : 0.3, alpha);
+
+    mats.boatWindow.emissive.lerp(isWarmLit ? MARINA_COLORS.boatWinWarm : MARINA_COLORS.black, alpha);
+    mats.boatWindow.emissiveIntensity = THREE.MathUtils.lerp(
+      mats.boatWindow.emissiveIntensity,
+      isNight ? 0.88 : isWarmLit ? 0.4 : 0,
+      alpha
+    );
+    mats.houseWindow.emissive.lerp(isWarmLit ? MARINA_COLORS.houseWinWarm : MARINA_COLORS.black, alpha);
+    mats.houseWindow.emissiveIntensity = THREE.MathUtils.lerp(
+      mats.houseWindow.emissiveIntensity,
+      isNight ? 1.15 : isWarmLit ? 0.45 : 0,
+      alpha
+    );
+    mats.lampGlow.emissiveIntensity = THREE.MathUtils.lerp(
+      mats.lampGlow.emissiveIntensity,
+      isNight ? 3.2 : isWarmLit ? 1.8 : 0.15,
+      alpha
+    );
 
     if (cruiserRef.current) {
       cruiserRef.current.position.y = 0.04 + Math.sin(t * 1.18 + 2.3) * 0.032;
@@ -919,16 +1085,13 @@ export function MarinaEnvironment({ ambiance, textures, isLowPower }: MarinaEnvi
     if (ropesGroupRef.current) {
       ropesGroupRef.current.position.y = Math.sin(t * 0.92) * 0.012;
     }
-    if (isWarmLit) {
-      for (let i = 0; i < lampLightRefs.current.length; i++) {
-        const l = lampLightRefs.current[i];
-        if (!l) continue;
-        l.intensity = (isNight ? 3.2 : 1.3) * (1 + Math.sin(t * 1.3 + i * 1.9) * 0.08);
-      }
+    for (let i = 0; i < lampLightRefs.current.length; i++) {
+      const l = lampLightRefs.current[i];
+      if (!l) continue;
+      const target = isWarmLit ? (isNight ? 3.2 : 1.3) * (1 + Math.sin(t * 1.3 + i * 1.9) * 0.08) : 0;
+      l.intensity = THREE.MathUtils.lerp(l.intensity, target, alpha);
     }
   });
-
-  const waterColor = isNight ? '#061424' : isSunset ? '#1a3048' : '#0f3644';
 
   // Helper: authentic Flemish brick house with tiled double-pitched roof, dormers, gutters, chimney & garden hedge
   const renderFlemishHouse = (
@@ -1051,9 +1214,9 @@ export function MarinaEnvironment({ ambiance, textures, isLowPower }: MarinaEnvi
 
   return (
     <group name="marina-environment">
-      {/* Wide distant treeline horizon silhouette smoothly dissolving into FogExp2 */}
-      <mesh position={[0, 4.8, 0]} material={mats.treelineRing}>
-        <cylinderGeometry args={[64, 64, 14.5, 48, 1, true]} />
+      {/* Tighter woodland treeline horizon ring closing the backdrop right behind houses & far trees */}
+      <mesh position={[1.5, 5.2, -1.0]} material={mats.treelineRing}>
+        <cylinderGeometry args={[32, 32, 15.5, 48, 1, true]} />
       </mesh>
 
       {/* Expansive 220m x 220m 2-layer deep marina canal water (zero cutoff edges!) */}
@@ -1064,17 +1227,17 @@ export function MarinaEnvironment({ ambiance, textures, isLowPower }: MarinaEnvi
         <planeGeometry args={[220, 220]} />
         <meshPhysicalMaterial
           ref={waterMatRef}
-          color={waterColor}
+          color="#0f3644"
           normalMap={waterNormal}
-          normalScale={new THREE.Vector2(0.34, 0.34)}
+          normalScale={waterNormalScale}
           bumpMap={waterBump}
           bumpScale={0.025}
-          roughness={isNight ? 0.08 : 0.09}
+          roughness={0.09}
           metalness={0.14}
           clearcoat={1.0}
           clearcoatRoughness={0.08}
           reflectivity={0.94}
-          envMapIntensity={isNight ? 1.1 : isSunset ? 1.58 : 1.5}
+          envMapIntensity={1.5}
           transparent
           opacity={0.9}
         />
@@ -1203,14 +1366,15 @@ export function MarinaEnvironment({ ambiance, textures, isLowPower }: MarinaEnvi
             <mesh position={[0, 2.86, 0]} material={mats.castIron}>
               <coneGeometry args={[0.18, 0.09, 12]} />
             </mesh>
-            {isWarmLit && i >= 1 && i <= 3 && (
+            {/* Permanently mounted quay lamp point lights (lerped to 0 in Day -> 0 shader recompiles) */}
+            {i >= 1 && i <= 3 && (
               <pointLight
                 ref={(el) => {
                   lampLightRefs.current[i - 1] = el;
                 }}
                 position={[0.3, 2.55, 0]}
                 color="#ffbe70"
-                intensity={isNight ? 3.2 : 1.3}
+                intensity={0}
                 distance={8.0}
                 decay={2}
               />
@@ -1249,35 +1413,23 @@ export function MarinaEnvironment({ ambiance, textures, isLowPower }: MarinaEnvi
         </group>
       ))}
 
-      {/* Multi-branch curved trees: bark trunks + dense foliage core + wind-animated alpha-cutout crowns */}
+      {/* Multi-branch curved trees: bark trunks + layered wind-animated alpha-cutout leaf crowns (0 sphere cores) */}
       <mesh geometry={mergedBarkGeo} material={mats.bark} castShadow receiveShadow />
-      {TREE_PLACEMENTS.map((tree, idx) => (
-        <mesh
-          key={`core-${idx}`}
-          position={[tree.x, tree.y + tree.height * 0.78, tree.z]}
-          scale={[tree.spread * 0.56, tree.spread * 0.48, tree.spread * 0.56]}
-          castShadow
-          material={mats.treeCore}
-        >
-          <dodecahedronGeometry args={[1.0, 1]} />
-        </mesh>
-      ))}
-      <instancedMesh
-        ref={foliageInstRef}
-        args={[foliageCardGeo, foliageCardMat, foliageInstances.length]}
-        castShadow
-        receiveShadow
-      />
+      <primitive object={foliageMesh} />
 
       {/* Instanced 3D meadow grass tufts on bank */}
-      <instancedMesh
-        ref={grassTuftsRef}
-        args={[grassTuftGeo, mats.grassTuft, grassTufts.length]}
-      />
+      <primitive object={grassTuftsMesh} />
 
       {/* Dense animated waterfront reeds & cattails */}
       {REED_PLACEMENTS.map((r, idx) => (
-        <ReedClump key={idx} position={r.pos} scale={r.scale} rotationY={r.rot} ambiance={ambiance} />
+        <ReedClump
+          key={idx}
+          position={r.pos}
+          scale={r.scale}
+          rotationY={r.rot}
+          stalkMat={mats.reedStalk}
+          headMat={mats.reedHead}
+        />
       ))}
 
       {/* Sculpted neighboring pleasure cruiser #1 moored along the quay astern */}

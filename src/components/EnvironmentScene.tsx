@@ -22,19 +22,100 @@ class PostFxErrorBoundary extends Component<{ children: ReactNode }, { hasError:
   }
 }
 
-/** Syncs ACESFilmicToneMapping exposure per ambiance */
-function ToneMappingExposureSync({ ambiance }: { ambiance: Ambiance }) {
-  const { gl } = useThree();
-  useEffect(() => {
-    gl.toneMapping = THREE.ACESFilmicToneMapping;
-    gl.toneMappingExposure =
-      ambiance === 'night' ? 0.98 : ambiance === 'sunset' ? 1.06 : 1.05;
-  }, [gl, ambiance]);
-  return null;
+interface AmbiancePreset {
+  fogColor: THREE.Color;
+  fogDensity: number;
+  exposure: number;
+  envIntensity: number;
+  dirPos: THREE.Vector3;
+  dirColor: THREE.Color;
+  dirIntensity: number;
+  shadowRadius: number;
+  ambientColor: THREE.Color;
+  ambientIntensity: number;
+  hemiSky: THREE.Color;
+  hemiGround: THREE.Color;
+  hemiIntensity: number;
+  domeTop: THREE.Color;
+  domeMid: THREE.Color;
+  domeHorizon: THREE.Color;
+  domeGround: THREE.Color;
+  domeSunDir: THREE.Vector3;
+  domeSunGlowColor: THREE.Color;
+  domeSunGlowStrength: number;
 }
 
-/** Physical <Sky> backdrop centered on the camera for crisp high-contrast Daylight */
-function DaySkyBackdrop() {
+const AMBIANCE_PRESETS: Record<Ambiance, AmbiancePreset> = {
+  day: {
+    fogColor: new THREE.Color('#c8dff2'),
+    fogDensity: 0.0185,
+    exposure: 1.05,
+    envIntensity: 0.92,
+    dirPos: new THREE.Vector3(16, 22, 14),
+    dirColor: new THREE.Color('#fff0cb'),
+    dirIntensity: 2.35,
+    shadowRadius: 3.0,
+    ambientColor: new THREE.Color('#ffffff'),
+    ambientIntensity: 0.15,
+    hemiSky: new THREE.Color('#8ac6fa'),
+    hemiGround: new THREE.Color('#264647'),
+    hemiIntensity: 0.42,
+    domeTop: new THREE.Color('#212c56'),
+    domeMid: new THREE.Color('#9d5e7c'),
+    domeHorizon: new THREE.Color('#f09060'),
+    domeGround: new THREE.Color('#875a58'),
+    domeSunDir: new THREE.Vector3(20, 6.2, 12).normalize(),
+    domeSunGlowColor: new THREE.Color('#ffd08a'),
+    domeSunGlowStrength: 0.0,
+  },
+  sunset: {
+    fogColor: new THREE.Color('#c28c82'),
+    fogDensity: 0.0205,
+    exposure: 1.06,
+    envIntensity: 0.88,
+    dirPos: new THREE.Vector3(20, 6.2, 12),
+    dirColor: new THREE.Color('#ffa556'),
+    dirIntensity: 2.35,
+    shadowRadius: 4.0,
+    ambientColor: new THREE.Color('#d8a6a4'),
+    ambientIntensity: 0.22,
+    hemiSky: new THREE.Color('#c98899'),
+    hemiGround: new THREE.Color('#5e463a'),
+    hemiIntensity: 0.5,
+    domeTop: new THREE.Color('#212c56'),
+    domeMid: new THREE.Color('#9d5e7c'),
+    domeHorizon: new THREE.Color('#f09060'),
+    domeGround: new THREE.Color('#875a58'),
+    domeSunDir: new THREE.Vector3(20, 6.2, 12).normalize(),
+    domeSunGlowColor: new THREE.Color('#ffd08a'),
+    domeSunGlowStrength: 0.98,
+  },
+  night: {
+    fogColor: new THREE.Color('#091830'),
+    fogDensity: 0.0225,
+    exposure: 0.98,
+    envIntensity: 0.44,
+    dirPos: new THREE.Vector3(-12, 16, -9),
+    dirColor: new THREE.Color('#82a7eb'),
+    dirIntensity: 0.56,
+    shadowRadius: 3.0,
+    ambientColor: new THREE.Color('#3c62ab'),
+    ambientIntensity: 0.18,
+    hemiSky: new THREE.Color('#1c3b75'),
+    hemiGround: new THREE.Color('#091620'),
+    hemiIntensity: 0.34,
+    domeTop: new THREE.Color('#030816'),
+    domeMid: new THREE.Color('#081630'),
+    domeHorizon: new THREE.Color('#0d2042'),
+    domeGround: new THREE.Color('#08142a'),
+    domeSunDir: new THREE.Vector3(0, 1, 0),
+    domeSunGlowColor: new THREE.Color('#82a7eb'),
+    domeSunGlowStrength: 0.0,
+  },
+};
+
+/** Permanently mounted physical <Sky> backdrop toggled via visibility (zero shader recompile) */
+function DaySkyBackdrop({ visible }: { visible: boolean }) {
   const groupRef = useRef<THREE.Group>(null);
 
   useEffect(() => {
@@ -55,13 +136,13 @@ function DaySkyBackdrop() {
   }, []);
 
   useFrame(({ camera }) => {
-    if (groupRef.current) {
+    if (groupRef.current && visible) {
       groupRef.current.position.copy(camera.position);
     }
   });
 
   return (
-    <group ref={groupRef}>
+    <group ref={groupRef} visible={visible}>
       <Sky
         distance={56}
         sunPosition={[76, 38, 54]}
@@ -74,43 +155,33 @@ function DaySkyBackdrop() {
   );
 }
 
-/** Camera-centered atmospheric gradient sky dome with directional sun halo (Sunset & Night) */
+/** Permanently mounted atmospheric gradient sky dome with smooth uniform interpolation */
 function GradientSkyDome({
-  topColor,
-  midColor,
-  horizonColor,
-  groundColor,
-  sunDir,
-  sunGlowColor,
-  sunGlowStrength = 0,
-  children,
+  ambiance,
+  isLowPower,
 }: {
-  topColor: string;
-  midColor: string;
-  horizonColor: string;
-  groundColor: string;
-  sunDir?: [number, number, number];
-  sunGlowColor?: string;
-  sunGlowStrength?: number;
-  children?: ReactNode;
+  ambiance: Ambiance;
+  isLowPower: boolean;
 }) {
   const groupRef = useRef<THREE.Group>(null);
+  const starsRef = useRef<THREE.Group>(null);
+  const visible = ambiance !== 'day';
 
   const skyMaterial = useMemo(() => {
-    const dirVec = sunDir ? new THREE.Vector3(...sunDir).normalize() : new THREE.Vector3(0, 1, 0);
+    const init = AMBIANCE_PRESETS.sunset;
     return new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
       depthTest: false,
       fog: false,
       uniforms: {
-        uTopColor: { value: new THREE.Color(topColor) },
-        uMidColor: { value: new THREE.Color(midColor) },
-        uHorizonColor: { value: new THREE.Color(horizonColor) },
-        uGroundColor: { value: new THREE.Color(groundColor) },
-        uSunDir: { value: dirVec },
-        uSunGlowColor: { value: new THREE.Color(sunGlowColor ?? '#ffba73') },
-        uSunGlowStrength: { value: sunGlowStrength },
+        uTopColor: { value: init.domeTop.clone() },
+        uMidColor: { value: init.domeMid.clone() },
+        uHorizonColor: { value: init.domeHorizon.clone() },
+        uGroundColor: { value: init.domeGround.clone() },
+        uSunDir: { value: init.domeSunDir.clone() },
+        uSunGlowColor: { value: init.domeSunGlowColor.clone() },
+        uSunGlowStrength: { value: init.domeSunGlowStrength },
       },
       vertexShader: /* glsl */ `
         varying vec3 vLocalDir;
@@ -148,30 +219,59 @@ function GradientSkyDome({
         }
       `,
     });
-  }, [topColor, midColor, horizonColor, groundColor, sunDir, sunGlowColor, sunGlowStrength]);
+  }, []);
 
   useEffect(() => {
     return () => skyMaterial.dispose();
   }, [skyMaterial]);
 
-  useFrame(({ camera }) => {
+  useFrame(({ camera }, rawDelta) => {
     if (groupRef.current) {
       groupRef.current.position.copy(camera.position);
+    }
+    const dt = Math.min(rawDelta, 0.05);
+    const alpha = 1 - Math.exp(-8 * dt);
+    const target = AMBIANCE_PRESETS[ambiance];
+
+    skyMaterial.uniforms.uTopColor.value.lerp(target.domeTop, alpha);
+    skyMaterial.uniforms.uMidColor.value.lerp(target.domeMid, alpha);
+    skyMaterial.uniforms.uHorizonColor.value.lerp(target.domeHorizon, alpha);
+    skyMaterial.uniforms.uGroundColor.value.lerp(target.domeGround, alpha);
+    skyMaterial.uniforms.uSunDir.value.lerp(target.domeSunDir, alpha).normalize();
+    skyMaterial.uniforms.uSunGlowColor.value.lerp(target.domeSunGlowColor, alpha);
+    skyMaterial.uniforms.uSunGlowStrength.value = THREE.MathUtils.lerp(
+      skyMaterial.uniforms.uSunGlowStrength.value,
+      target.domeSunGlowStrength,
+      alpha
+    );
+
+    if (starsRef.current) {
+      starsRef.current.visible = ambiance === 'night';
     }
   });
 
   return (
-    <group ref={groupRef}>
+    <group ref={groupRef} visible={visible}>
       <mesh material={skyMaterial} renderOrder={-100} frustumCulled={false}>
         <sphereGeometry args={[56, 32, 24]} />
       </mesh>
-      {children}
+      <group ref={starsRef} visible={ambiance === 'night'}>
+        <Stars
+          radius={52}
+          depth={4}
+          count={isLowPower ? 1100 : 2200}
+          factor={2.6}
+          saturation={0.22}
+          fade
+          speed={0.35}
+        />
+      </group>
     </group>
   );
 }
 
-/** Graceful distant soaring waterbirds in silhouette circling high across the daytime sky */
-function DistantBirds() {
+/** Permanently mounted distant soaring waterbirds (visible in Day) */
+function DistantBirds({ visible }: { visible: boolean }) {
   const flockRef = useRef<Array<THREE.Group | null>>([]);
   const leftWingRefs = useRef<Array<THREE.Mesh | null>>([]);
   const rightWingRefs = useRef<Array<THREE.Mesh | null>>([]);
@@ -197,6 +297,7 @@ function DistantBirds() {
   }, [birdMat]);
 
   useFrame((_, rawDelta) => {
+    if (!visible) return;
     const dt = Math.min(rawDelta, 0.05);
     elapsedRef.current += dt;
     const t = elapsedRef.current;
@@ -212,12 +313,10 @@ function DistantBirds() {
       const y = spec.y + Math.sin(t * 0.7 + spec.phase) * 0.45;
       grp.position.set(x, y, z);
 
-      // Face tangent velocity vector along ellipse
       const vx = -Math.sin(angle) * spec.rx;
       const vz = Math.cos(angle) * spec.rz;
       grp.rotation.y = Math.atan2(vx, vz);
 
-      // Gentle glide-and-flap wingbeat
       const glide = Math.sin(t * 0.9 + spec.phase) > -0.35 ? 1 : 0.2;
       const flap = Math.sin(t * spec.flapSpeed + spec.phase * 3) * 0.42 * glide;
       const lw = leftWingRefs.current[i];
@@ -228,7 +327,7 @@ function DistantBirds() {
   });
 
   return (
-    <group name="distant-birds">
+    <group name="distant-birds" visible={visible}>
       {birdSpecs.map((spec, i) => (
         <group
           key={i}
@@ -263,8 +362,8 @@ function DistantBirds() {
   );
 }
 
-/** Ultra-subtle drifting warm sunlit pollen / light motes in Day ambiance */
-function SunlitPollenMotes({ isLowPower }: { isLowPower: boolean }) {
+/** Permanently mounted sunlit pollen motes (visible in Day) */
+function SunlitPollenMotes({ isLowPower, visible }: { isLowPower: boolean; visible: boolean }) {
   const count = isLowPower ? 55 : 110;
   const pointsRef = useRef<THREE.Points>(null);
   const sprite = useMemo(() => createSoftGlowSprite(), []);
@@ -300,6 +399,7 @@ function SunlitPollenMotes({ isLowPower }: { isLowPower: boolean }) {
   }, [geometry]);
 
   useFrame((_, rawDelta) => {
+    if (!visible) return;
     const dt = Math.min(rawDelta, 0.05);
     elapsedRef.current += dt;
     const pts = pointsRef.current;
@@ -320,7 +420,7 @@ function SunlitPollenMotes({ isLowPower }: { isLowPower: boolean }) {
   });
 
   return (
-    <points ref={pointsRef} geometry={geometry} frustumCulled={false}>
+    <points ref={pointsRef} geometry={geometry} frustumCulled={false} visible={visible}>
       <pointsMaterial
         map={sprite}
         color="#fff6d6"
@@ -335,157 +435,164 @@ function SunlitPollenMotes({ isLowPower }: { isLowPower: boolean }) {
 }
 
 export function EnvironmentScene({ ambiance, isLowPower }: EnvironmentSceneProps) {
+  const { scene, gl } = useThree();
   const isNight = ambiance === 'night';
   const isSunset = ambiance === 'sunset';
 
-  // Smooth exponential distance fog (FogExp2) for seamless horizon fade with crisp foreground contrast
-  const fogColor = isNight ? '#091830' : isSunset ? '#c28c82' : '#c8dff2';
-  const fogDensity = isNight ? 0.019 : isSunset ? 0.0165 : 0.014;
+  const ambientLightRef = useRef<THREE.AmbientLight>(null);
+  const hemiLightRef = useRef<THREE.HemisphereLight>(null);
+  const dirLightRef = useRef<THREE.DirectionalLight>(null);
 
-  const dirPos: [number, number, number] = isNight
-    ? [-12, 16, -9]
-    : isSunset
-      ? [20, 6.2, 12]
-      : [16, 22, 14];
+  // Create persistent scene background & FogExp2 ONCE (zero object recreation on ambiance switch)
+  const bgColor = useMemo(() => AMBIANCE_PRESETS.day.fogColor.clone(), []);
+  const fogInstance = useMemo(
+    () => new THREE.FogExp2(AMBIANCE_PRESETS.day.fogColor.getHex(), AMBIANCE_PRESETS.day.fogDensity),
+    []
+  );
 
-  const dirColor = isNight ? '#82a7eb' : isSunset ? '#ffa556' : '#fff0cb';
-  const dirIntensity = isNight ? 0.56 : isSunset ? 2.35 : 2.35;
+  useEffect(() => {
+    scene.background = bgColor;
+    scene.fog = fogInstance;
+    gl.toneMapping = THREE.ACESFilmicToneMapping;
+    gl.toneMappingExposure = AMBIANCE_PRESETS.day.exposure;
+    scene.environmentIntensity = AMBIANCE_PRESETS.day.envIntensity;
+    return () => {
+      if (scene.fog === fogInstance) scene.fog = null;
+    };
+  }, [scene, gl, bgColor, fogInstance]);
+
+  // Smoothly interpolate all lighting, fog, exposure & IBL intensity in useFrame (0 shader recompiles)
+  useFrame((_, rawDelta) => {
+    const dt = Math.min(rawDelta, 0.05);
+    const alpha = 1 - Math.exp(-7.5 * dt);
+    const target = AMBIANCE_PRESETS[ambiance];
+
+    bgColor.lerp(target.fogColor, alpha);
+    fogInstance.color.copy(bgColor);
+    fogInstance.density = THREE.MathUtils.lerp(fogInstance.density, target.fogDensity, alpha);
+
+    gl.toneMappingExposure = THREE.MathUtils.lerp(gl.toneMappingExposure, target.exposure, alpha);
+    scene.environmentIntensity = THREE.MathUtils.lerp(
+      scene.environmentIntensity,
+      target.envIntensity,
+      alpha
+    );
+
+    if (ambientLightRef.current) {
+      ambientLightRef.current.color.lerp(target.ambientColor, alpha);
+      ambientLightRef.current.intensity = THREE.MathUtils.lerp(
+        ambientLightRef.current.intensity,
+        target.ambientIntensity,
+        alpha
+      );
+    }
+    if (hemiLightRef.current) {
+      hemiLightRef.current.color.lerp(target.hemiSky, alpha);
+      hemiLightRef.current.groundColor.lerp(target.hemiGround, alpha);
+      hemiLightRef.current.intensity = THREE.MathUtils.lerp(
+        hemiLightRef.current.intensity,
+        target.hemiIntensity,
+        alpha
+      );
+    }
+    if (dirLightRef.current) {
+      dirLightRef.current.position.lerp(target.dirPos, alpha);
+      dirLightRef.current.color.lerp(target.dirColor, alpha);
+      dirLightRef.current.intensity = THREE.MathUtils.lerp(
+        dirLightRef.current.intensity,
+        target.dirIntensity,
+        alpha
+      );
+      dirLightRef.current.shadow.radius = target.shadowRadius;
+    }
+  });
 
   return (
     <>
-      <ToneMappingExposureSync ambiance={ambiance} />
+      {/* All sky & atmosphere layers stay permanently mounted (instant visibility toggle, 0 recompiles) */}
+      <DaySkyBackdrop visible={ambiance === 'day'} />
+      <GradientSkyDome ambiance={ambiance} isLowPower={isLowPower} />
+      <DistantBirds visible={ambiance === 'day'} />
+      <SunlitPollenMotes isLowPower={isLowPower} visible={ambiance === 'day'} />
 
-      <color attach="background" args={[fogColor]} />
-      <fogExp2 attach="fog" args={[fogColor, fogDensity]} />
-
-      {/* 3 Ultra-Polished Ambiances: Day, Twilight, Night */}
-      {ambiance === 'day' && (
-        <>
-          <DaySkyBackdrop />
-          <DistantBirds />
-          <SunlitPollenMotes isLowPower={isLowPower} />
-        </>
-      )}
-
-      {isSunset && (
-        <GradientSkyDome
-          topColor="#212c56"
-          midColor="#9d5e7c"
-          horizonColor="#f09060"
-          groundColor="#875a58"
-          sunDir={[20, 6.2, 12]}
-          sunGlowColor="#ffd08a"
-          sunGlowStrength={0.98}
-        />
-      )}
-
-      {isNight && (
-        <GradientSkyDome
-          topColor="#030816"
-          midColor="#081630"
-          horizonColor="#0d2042"
-          groundColor="#08142a"
-        >
-          <Stars
-            radius={52}
-            depth={4}
-            count={isLowPower ? 1100 : 2200}
-            factor={2.6}
-            saturation={0.22}
-            fade
-            speed={0.35}
-          />
-        </GradientSkyDome>
-      )}
-
-      {/* Rich local 8-panel IBL via Lightformers (crisp reflections on water, glass & stainless steel) */}
-      <Environment
-        key={ambiance}
-        resolution={isLowPower ? 128 : 256}
-        frames={1}
-        environmentIntensity={isNight ? 0.48 : isSunset ? 0.94 : 0.92}
-      >
+      {/* Permanently mounted single-bake local 8-panel IBL (NO key={ambiance} -> 0 PMREM freezes) */}
+      <Environment resolution={isLowPower ? 128 : 256} frames={1}>
         <Lightformer
           form="ring"
-          intensity={isNight ? 0.45 : isSunset ? 1.35 : 2.0}
-          color={isNight ? '#244785' : isSunset ? '#7c5d92' : '#96ceff'}
+          intensity={1.75}
+          color="#a4d0f8"
           scale={24}
           position={[0, 14, 0]}
           rotation={[Math.PI / 2, 0, 0]}
         />
         <Lightformer
           form="circle"
-          intensity={isNight ? 0.65 : isSunset ? 5.8 : 4.6}
-          color={isNight ? '#82a9e8' : isSunset ? '#ffaa5c' : '#fff0cc'}
-          scale={isSunset ? 8 : 5.8}
-          position={dirPos}
+          intensity={4.2}
+          color="#ffe8bd"
+          scale={6.4}
+          position={[16, 18, 14]}
         />
         <Lightformer
           form="rect"
-          intensity={isNight ? 0.3 : isSunset ? 2.2 : 1.4}
-          color={isNight ? '#1b3563' : isSunset ? '#f59c72' : '#d6ebff'}
+          intensity={1.35}
+          color="#dcecff"
           scale={[30, 8, 1]}
           position={[0, 4, 18]}
           rotation={[0, Math.PI, 0]}
         />
         <Lightformer
           form="rect"
-          intensity={isNight ? 0.22 : isSunset ? 1.6 : 1.05}
-          color={isNight ? '#13274a' : isSunset ? '#d4828f' : '#c6e0f7'}
+          intensity={1.05}
+          color="#cde0f4"
           scale={[30, 8, 1]}
           position={[0, 4, -18]}
         />
         <Lightformer
           form="rect"
-          intensity={isNight ? 0.16 : isSunset ? 1.15 : 0.72}
-          color={isNight ? '#0e221b' : isSunset ? '#e59268' : '#4a7040'}
+          intensity={0.78}
+          color="#5b7a50"
           scale={[26, 7, 1]}
           position={[18, 3, 0]}
           rotation={[0, -Math.PI / 2, 0]}
         />
         <Lightformer
           form="rect"
-          intensity={isNight ? 0.16 : isSunset ? 0.85 : 0.72}
-          color={isNight ? '#0e221b' : isSunset ? '#8e627e' : '#4a7040'}
+          intensity={0.72}
+          color="#5b7a50"
           scale={[26, 7, 1]}
           position={[-18, 3, 0]}
           rotation={[0, Math.PI / 2, 0]}
         />
         <Lightformer
           form="rect"
-          intensity={isNight ? 0.14 : isSunset ? 0.55 : 0.55}
-          color={isNight ? '#091826' : isSunset ? '#474f5c' : '#1e485a'}
+          intensity={0.5}
+          color="#1e485a"
           scale={[34, 34, 1]}
           position={[0, -6, 0]}
           rotation={[-Math.PI / 2, 0, 0]}
         />
-        {(isNight || isSunset) && (
-          <Lightformer
-            form="rect"
-            intensity={isNight ? 1.55 : 0.85}
-            color="#ffaf4d"
-            scale={[7, 3, 1]}
-            position={[0.5, 2.2, 6]}
-          />
-        )}
+        <Lightformer
+          form="rect"
+          intensity={0.8}
+          color="#ffba66"
+          scale={[7, 3, 1]}
+          position={[0.5, 2.2, 6]}
+        />
       </Environment>
 
-      {/* Directional warm sunlight + sky/water fill */}
-      <ambientLight
-        intensity={isNight ? 0.18 : isSunset ? 0.22 : 0.15}
-        color={isNight ? '#3c62ab' : isSunset ? '#d8a6a4' : '#ffffff'}
-      />
+      {/* Permanently mounted core scene lights (fixed initial props, smoothly lerped in useFrame) */}
+      <ambientLight ref={ambientLightRef} intensity={0.15} color="#ffffff" />
       <hemisphereLight
-        args={[
-          isNight ? '#1c3b75' : isSunset ? '#c98899' : '#8ac6fa',
-          isNight ? '#091620' : isSunset ? '#5e463a' : '#264647',
-          isNight ? 0.34 : isSunset ? 0.5 : 0.42,
-        ]}
+        ref={hemiLightRef}
+        color="#8ac6fa"
+        groundColor="#264647"
+        intensity={0.42}
       />
       <directionalLight
-        position={dirPos}
-        intensity={dirIntensity}
-        color={dirColor}
+        ref={dirLightRef}
+        position={[16, 22, 14]}
+        intensity={2.35}
+        color="#fff0cb"
         castShadow
         shadow-mapSize={isLowPower ? [1024, 1024] : [2048, 2048]}
         shadow-camera-near={1}
@@ -496,12 +603,13 @@ export function EnvironmentScene({ ambiance, isLowPower }: EnvironmentSceneProps
         shadow-camera-bottom={-16}
         shadow-bias={-0.0003}
         shadow-normalBias={0.03}
-        shadow-radius={isSunset ? 4.0 : 3.0}
+        shadow-radius={3.0}
       />
 
+      {/* Single-bake contact shadow on startup (never re-bakes on ambiance switch) */}
       <ContactShadows
         position={[0, 0.03, 0]}
-        opacity={isNight ? 0.28 : 0.38}
+        opacity={0.34}
         scale={20}
         blur={2.4}
         far={5.5}

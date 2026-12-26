@@ -24,11 +24,11 @@ interface ProceduralCabinProps {
 }
 
 export function ProceduralCabin({ ambiance, isLowPower }: ProceduralCabinProps) {
-  const texSize = isLowPower ? 512 : 1024;
+  const texSize = 512;
   const vesselRef = useRef<THREE.Group>(null);
   const elapsedRef = useRef(0);
 
-  // Load the 6 real seamless 1024x1024 textures from public/textures/
+  // Load the 6 real seamless compressed textures from public/textures/
   const loadedTextures = useTexture({
     deckWood: '/textures/deck-wood.jpg',
     bankGrass: '/textures/bank-grass.jpg',
@@ -38,7 +38,7 @@ export function ProceduralCabin({ ambiance, isLowPower }: ProceduralCabinProps) 
     roofTiles: '/textures/roof-tiles.jpg',
   }) as SeamlessTextureBundle;
 
-  // Configure seamless wrapping, sRGB color space & anisotropic filtering once
+  // Configure seamless wrapping, sRGB color space & anisotropic filtering synchronously before children clone them
   useMemo(() => {
     Object.values(loadedTextures).forEach((tex) => {
       tex.wrapS = THREE.RepeatWrapping;

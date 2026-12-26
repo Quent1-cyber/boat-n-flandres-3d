@@ -32,6 +32,17 @@ interface WoodPanelSpec {
  *   tulip dining table + 4 transparent shell chairs + black tableware, matte kitchenette + sink/tap/hob/lamp,
  *   and breathing warm ceiling LEDs & exterior eaves lighting in Twilight/Night.
  */
+const GLASS_DAY_COLOR = new THREE.Color('#d2e7f5');
+const GLASS_NIGHT_COLOR = new THREE.Color('#7da6c7');
+const FROSTED_DAY_EMISSIVE = new THREE.Color('#93c5fd');
+const FROSTED_WARM_EMISSIVE = new THREE.Color('#3b82f6');
+const PORTHOLE_DAY_COLOR = new THREE.Color('#313d4a');
+const PORTHOLE_WARM_COLOR = new THREE.Color('#f4d3a1');
+const PORTHOLE_DAY_EMISSIVE = new THREE.Color('#8da9be');
+const PORTHOLE_WARM_EMISSIVE = new THREE.Color('#ffb35c');
+const CINEMA_DAY_EMISSIVE = new THREE.Color('#ffffff');
+const CINEMA_WARM_EMISSIVE = new THREE.Color('#9ec5f0');
+
 export function HouseboatArchitecture({
   ambiance,
   woodBase,
@@ -113,18 +124,18 @@ export function HouseboatArchitecture({
       roughness: 0.18,
       metalness: 0.92,
     });
+    // Lightweight reflective glazing (NO transmission refraction pass -> 2x faster GPU frame time)
     const glass = new THREE.MeshPhysicalMaterial({
-      color: isNight ? '#7da6c7' : '#d2e7f5',
-      roughness: 0.06,
-      metalness: 0.04,
+      color: '#d2e7f5',
+      roughness: 0.05,
+      metalness: 0.08,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.05,
-      reflectivity: 0.94,
+      clearcoatRoughness: 0.04,
+      reflectivity: 0.96,
       ior: 1.5,
-      envMapIntensity: isNight ? 1.15 : 1.7,
-      transmission: isLowPower ? 0.58 : 0.76,
+      envMapIntensity: 1.7,
       transparent: true,
-      opacity: isNight ? 0.32 : 0.4,
+      opacity: 0.34,
       depthWrite: false,
     });
     const frostedGlass = new THREE.MeshPhysicalMaterial({
@@ -133,13 +144,13 @@ export function HouseboatArchitecture({
       metalness: 0.02,
       transparent: true,
       opacity: 0.86,
-      emissive: new THREE.Color(isWarmLit ? '#3b82f6' : '#93c5fd'),
-      emissiveIntensity: isNight ? 0.62 : isWarmLit ? 0.34 : 0.05,
+      emissive: new THREE.Color('#93c5fd'),
+      emissiveIntensity: 0.05,
     });
     const portholeBackGlow = new THREE.MeshStandardMaterial({
-      color: isWarmLit ? '#f4d3a1' : '#313d4a',
-      emissive: new THREE.Color(isWarmLit ? '#ffb35c' : '#8da9be'),
-      emissiveIntensity: isNight ? 1.7 : isWarmLit ? 1.08 : 0.14,
+      color: '#313d4a',
+      emissive: new THREE.Color('#8da9be'),
+      emissiveIntensity: 0.14,
       roughness: 0.55,
     });
     const interiorFloor = new THREE.MeshStandardMaterial({
@@ -149,26 +160,26 @@ export function HouseboatArchitecture({
       roughness: 0.58,
       metalness: 0.04,
       emissive: new THREE.Color('#ffaa54'),
-      emissiveIntensity: isNight ? 0.18 : isWarmLit ? 0.1 : 0.02,
+      emissiveIntensity: 0.02,
     });
     const interiorWall = new THREE.MeshStandardMaterial({
       color: '#e1d6c6',
       roughness: 0.8,
       emissive: new THREE.Color('#ffbc70'),
-      emissiveIntensity: isNight ? 0.46 : isWarmLit ? 0.26 : 0.04,
+      emissiveIntensity: 0.04,
     });
     const interiorCeiling = new THREE.MeshStandardMaterial({
       color: '#f5f3ef',
       roughness: 0.25,
       metalness: 0.08,
       emissive: new THREE.Color('#ffd39e'),
-      emissiveIntensity: isNight ? 0.42 : isWarmLit ? 0.24 : 0.05,
+      emissiveIntensity: 0.05,
     });
     const sofaCream = new THREE.MeshStandardMaterial({
       color: '#efe7da',
       roughness: 0.92,
       emissive: new THREE.Color('#ffb970'),
-      emissiveIntensity: isNight ? 0.22 : isWarmLit ? 0.12 : 0,
+      emissiveIntensity: 0,
     });
     const cushionTerra = new THREE.MeshStandardMaterial({
       color: '#c65743',
@@ -190,7 +201,7 @@ export function HouseboatArchitecture({
     const amberLamp = new THREE.MeshStandardMaterial({
       color: '#b84b1c',
       emissive: new THREE.Color('#ff8028'),
-      emissiveIntensity: isWarmLit ? 2.1 : 0.25,
+      emissiveIntensity: 0.25,
       roughness: 0.2,
     });
     const chairClear = new THREE.MeshPhysicalMaterial({
@@ -216,8 +227,8 @@ export function HouseboatArchitecture({
     const cinemaCanvas = new THREE.MeshStandardMaterial({
       color: '#f2f5f9',
       roughness: 0.65,
-      emissive: new THREE.Color(isWarmLit ? '#9ec5f0' : '#ffffff'),
-      emissiveIntensity: isNight ? 0.68 : isWarmLit ? 0.36 : 0.04,
+      emissive: new THREE.Color('#ffffff'),
+      emissiveIntensity: 0.04,
     });
     const plantGreen = new THREE.MeshStandardMaterial({
       color: '#3d6e35',
@@ -226,7 +237,7 @@ export function HouseboatArchitecture({
     const ledEmissive = new THREE.MeshStandardMaterial({
       color: '#fff6e3',
       emissive: new THREE.Color('#ffbe6b'),
-      emissiveIntensity: isNight ? 3.5 : isWarmLit ? 2.3 : 0.4,
+      emissiveIntensity: 0.4,
       toneMapped: false,
     });
 
@@ -255,7 +266,7 @@ export function HouseboatArchitecture({
       plantGreen,
       ledEmissive,
     };
-  }, [isLowPower, isNight, isWarmLit, parquetPbr]);
+  }, [parquetPbr]);
 
   useEffect(() => {
     return () => {
@@ -264,27 +275,116 @@ export function HouseboatArchitecture({
     };
   }, [parquetPbr, mats]);
 
-  // Subtle organic warm light breathing in Twilight & Night
+  // Smoothly interpolate all interior/glass materials & permanently mounted point lights (0 shader recompiles)
   useFrame((_, rawDelta) => {
-    if (!isWarmLit) return;
     const dt = Math.min(rawDelta, 0.05);
+    const alpha = 1 - Math.exp(-7.5 * dt);
     elapsedRef.current += dt;
     const t = elapsedRef.current;
+
+    mats.glass.color.lerp(isNight ? GLASS_NIGHT_COLOR : GLASS_DAY_COLOR, alpha);
+    mats.glass.opacity = THREE.MathUtils.lerp(mats.glass.opacity, isNight ? 0.26 : 0.34, alpha);
+    mats.glass.envMapIntensity = THREE.MathUtils.lerp(
+      mats.glass.envMapIntensity,
+      isNight ? 1.15 : 1.7,
+      alpha
+    );
+
+    mats.frostedGlass.emissive.lerp(
+      isWarmLit ? FROSTED_WARM_EMISSIVE : FROSTED_DAY_EMISSIVE,
+      alpha
+    );
+    mats.frostedGlass.emissiveIntensity = THREE.MathUtils.lerp(
+      mats.frostedGlass.emissiveIntensity,
+      isNight ? 0.62 : isWarmLit ? 0.34 : 0.05,
+      alpha
+    );
+
+    mats.portholeBackGlow.color.lerp(isWarmLit ? PORTHOLE_WARM_COLOR : PORTHOLE_DAY_COLOR, alpha);
+    mats.portholeBackGlow.emissive.lerp(
+      isWarmLit ? PORTHOLE_WARM_EMISSIVE : PORTHOLE_DAY_EMISSIVE,
+      alpha
+    );
+    mats.portholeBackGlow.emissiveIntensity = THREE.MathUtils.lerp(
+      mats.portholeBackGlow.emissiveIntensity,
+      isNight ? 1.7 : isWarmLit ? 1.08 : 0.14,
+      alpha
+    );
+
+    mats.interiorFloor.emissiveIntensity = THREE.MathUtils.lerp(
+      mats.interiorFloor.emissiveIntensity,
+      isNight ? 0.18 : isWarmLit ? 0.1 : 0.02,
+      alpha
+    );
+    mats.interiorWall.emissiveIntensity = THREE.MathUtils.lerp(
+      mats.interiorWall.emissiveIntensity,
+      isNight ? 0.46 : isWarmLit ? 0.26 : 0.04,
+      alpha
+    );
+    mats.interiorCeiling.emissiveIntensity = THREE.MathUtils.lerp(
+      mats.interiorCeiling.emissiveIntensity,
+      isNight ? 0.42 : isWarmLit ? 0.24 : 0.05,
+      alpha
+    );
+    mats.sofaCream.emissiveIntensity = THREE.MathUtils.lerp(
+      mats.sofaCream.emissiveIntensity,
+      isNight ? 0.22 : isWarmLit ? 0.12 : 0,
+      alpha
+    );
+    mats.amberLamp.emissiveIntensity = THREE.MathUtils.lerp(
+      mats.amberLamp.emissiveIntensity,
+      isWarmLit ? 2.1 : 0.25,
+      alpha
+    );
+    mats.cinemaCanvas.emissive.lerp(
+      isWarmLit ? CINEMA_WARM_EMISSIVE : CINEMA_DAY_EMISSIVE,
+      alpha
+    );
+    mats.cinemaCanvas.emissiveIntensity = THREE.MathUtils.lerp(
+      mats.cinemaCanvas.emissiveIntensity,
+      isNight ? 0.68 : isWarmLit ? 0.36 : 0.04,
+      alpha
+    );
+    mats.ledEmissive.emissiveIntensity = THREE.MathUtils.lerp(
+      mats.ledEmissive.emissiveIntensity,
+      isNight ? 3.5 : isWarmLit ? 2.3 : 0.4,
+      alpha
+    );
 
     const breatheA = 1 + Math.sin(t * 1.15) * 0.08;
     const breatheB = 1 + Math.sin(t * 0.85 + 1.4) * 0.07;
 
     if (interiorLight1Ref.current) {
-      interiorLight1Ref.current.intensity = (isNight ? 11.2 : 4.8) * breatheA;
+      const target = isWarmLit ? (isNight ? 11.2 : 4.8) * breatheA : 0;
+      interiorLight1Ref.current.intensity = THREE.MathUtils.lerp(
+        interiorLight1Ref.current.intensity,
+        target,
+        alpha
+      );
     }
     if (interiorLight2Ref.current) {
-      interiorLight2Ref.current.intensity = (isNight ? 6.8 : 2.9) * breatheB;
+      const target = isWarmLit ? (isNight ? 6.8 : 2.9) * breatheB : 0;
+      interiorLight2Ref.current.intensity = THREE.MathUtils.lerp(
+        interiorLight2Ref.current.intensity,
+        target,
+        alpha
+      );
     }
     if (bowLightRef.current) {
-      bowLightRef.current.intensity = (isNight ? 6.0 : 2.6) * breatheB;
+      const target = isWarmLit ? (isNight ? 6.0 : 2.6) * breatheB : 0;
+      bowLightRef.current.intensity = THREE.MathUtils.lerp(
+        bowLightRef.current.intensity,
+        target,
+        alpha
+      );
     }
     if (portLightRef.current) {
-      portLightRef.current.intensity = (isNight ? 6.6 : 2.7) * breatheA;
+      const target = isWarmLit ? (isNight ? 6.6 : 2.7) * breatheA : 0;
+      portLightRef.current.intensity = THREE.MathUtils.lerp(
+        portLightRef.current.intensity,
+        target,
+        alpha
+      );
     }
   });
 
@@ -662,27 +762,23 @@ export function HouseboatArchitecture({
           <boxGeometry args={[0.04, 0.02, 4.4]} />
         </mesh>
 
-        {/* Breathing warm interior lights in Twilight & Night */}
-        {isWarmLit && (
-          <>
-            <pointLight
-              ref={interiorLight1Ref}
-              position={[0.0, 2.45, 2.2]}
-              color="#ffb766"
-              intensity={isNight ? 11.2 : 4.8}
-              distance={10.5}
-              decay={1.8}
-            />
-            <pointLight
-              ref={interiorLight2Ref}
-              position={[-0.2, 2.35, -0.4]}
-              color="#ffae59"
-              intensity={isNight ? 6.8 : 2.9}
-              distance={8.5}
-              decay={1.8}
-            />
-          </>
-        )}
+        {/* Permanently mounted warm interior lights (lerped to 0 in Day -> 0 shader recompiles) */}
+        <pointLight
+          ref={interiorLight1Ref}
+          position={[0.0, 2.45, 2.2]}
+          color="#ffb766"
+          intensity={0}
+          distance={10.5}
+          decay={1.8}
+        />
+        <pointLight
+          ref={interiorLight2Ref}
+          position={[-0.2, 2.35, -0.4]}
+          color="#ffae59"
+          intensity={0}
+          distance={8.5}
+          decay={1.8}
+        />
       </group>
 
       {/* Overhanging dark anthracite roof fascia, slatted bow soffit & recessed spotlights */}
@@ -737,26 +833,23 @@ export function HouseboatArchitecture({
           <boxGeometry args={[0.035, 0.025, 7.8]} />
         </mesh>
 
-        {isWarmLit && (
-          <>
-            <pointLight
-              ref={bowLightRef}
-              position={[0, 2.86, 4.75]}
-              color="#ffbe73"
-              intensity={isNight ? 6.0 : 2.6}
-              distance={8.0}
-              decay={2}
-            />
-            <pointLight
-              ref={portLightRef}
-              position={[-2.45, 2.85, -0.8]}
-              color="#ffb15c"
-              intensity={isNight ? 6.6 : 2.7}
-              distance={8.5}
-              decay={2}
-            />
-          </>
-        )}
+        {/* Permanently mounted exterior eaves lights (lerped to 0 in Day -> 0 shader recompiles) */}
+        <pointLight
+          ref={bowLightRef}
+          position={[0, 2.86, 4.75]}
+          color="#ffbe73"
+          intensity={0}
+          distance={8.0}
+          decay={2}
+        />
+        <pointLight
+          ref={portLightRef}
+          position={[-2.45, 2.85, -0.8]}
+          color="#ffb15c"
+          intensity={0}
+          distance={8.5}
+          decay={2}
+        />
       </group>
     </group>
   );

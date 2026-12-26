@@ -25,6 +25,10 @@ interface HouseboatRooftopProps {
  * - Stainless steel stanchions with deck flanges, horizontal steel tension cables & double-faced banner
  * - Exterior wooden-step stern staircase (deck-wood.jpg) & white AC heat-pump unit
  */
+const COLOR_WHITE = new THREE.Color('#ffffff');
+const TURF_NIGHT_TINT = new THREE.Color('#7a8a9c');
+const SHRUB_NIGHT_TINT = new THREE.Color('#5c6b78');
+
 export function HouseboatRooftop({
   ambiance,
   woodBase,
@@ -78,7 +82,7 @@ export function HouseboatRooftop({
       bumpScale: 0.032,
       roughness: 0.94,
       metalness: 0.0,
-      color: isNight ? '#7a8a9c' : '#ffffff',
+      color: '#ffffff',
     });
     const boxFront = new THREE.MeshStandardMaterial({
       map: roofBoxFrontPbr.map,
@@ -158,12 +162,12 @@ export function HouseboatRooftop({
       bumpMap: clonedMaps.foliage,
       bumpScale: 0.025,
       roughness: 0.88,
-      color: isNight ? '#5c6b78' : '#ffffff',
+      color: '#ffffff',
     });
     const lanternGlow = new THREE.MeshStandardMaterial({
       color: '#fff6e0',
       emissive: new THREE.Color('#ffbe6b'),
-      emissiveIntensity: isNight ? 2.9 : isWarmLit ? 1.85 : 0.2,
+      emissiveIntensity: 0.2,
       toneMapped: false,
     });
     const acWhite = new THREE.MeshStandardMaterial({
@@ -196,7 +200,7 @@ export function HouseboatRooftop({
       acWhite,
       acGrille,
     };
-  }, [clonedMaps, roofBoxFrontPbr, roofBoxSidePbr, bannerTex, isWarmLit, isNight]);
+  }, [clonedMaps, roofBoxFrontPbr, roofBoxSidePbr, bannerTex]);
 
   // Single notched synthetic turf deck matching the stern staircase cutout (acces-escalier-rooftop.avif)
   const turfGeo = useMemo(() => {
@@ -283,12 +287,28 @@ export function HouseboatRooftop({
   }, [turfGeo, stairRailGeos, clonedMaps, roofBoxFrontPbr, roofBoxSidePbr, bannerTex, mats]);
 
   useFrame((_, rawDelta) => {
-    if (!isWarmLit || !lanternLightRef.current) return;
     const dt = Math.min(rawDelta, 0.05);
+    const alpha = 1 - Math.exp(-7.5 * dt);
     elapsedRef.current += dt;
     const t = elapsedRef.current;
-    const pulse = 1 + Math.sin(t * 2.1) * 0.07 + Math.cos(t * 3.4) * 0.04;
-    lanternLightRef.current.intensity = (isNight ? 3.5 : 1.5) * pulse;
+
+    mats.turf.color.lerp(isNight ? TURF_NIGHT_TINT : COLOR_WHITE, alpha);
+    mats.planterShrub.color.lerp(isNight ? SHRUB_NIGHT_TINT : COLOR_WHITE, alpha);
+    mats.lanternGlow.emissiveIntensity = THREE.MathUtils.lerp(
+      mats.lanternGlow.emissiveIntensity,
+      isNight ? 2.9 : isWarmLit ? 1.85 : 0.2,
+      alpha
+    );
+
+    if (lanternLightRef.current) {
+      const pulse = 1 + Math.sin(t * 2.1) * 0.07 + Math.cos(t * 3.4) * 0.04;
+      const targetIntensity = isWarmLit ? (isNight ? 3.5 : 1.5) * pulse : 0;
+      lanternLightRef.current.intensity = THREE.MathUtils.lerp(
+        lanternLightRef.current.intensity,
+        targetIntensity,
+        alpha
+      );
+    }
   });
 
   const stanchions = useMemo<Array<[number, number]>>(
@@ -495,16 +515,15 @@ export function HouseboatRooftop({
         {renderPlanter('planter-stern-stbd', [1.46, 0, -3.52], Math.PI / 2)}
       </group>
 
-      {isWarmLit && (
-        <pointLight
-          ref={lanternLightRef}
-          position={[0.24, 3.85, 0.0]}
-          color="#ffba66"
-          intensity={isNight ? 3.5 : 1.5}
-          distance={6.8}
-          decay={2}
-        />
-      )}
+      {/* Permanently mounted rooftop lantern light (lerped to 0 in Day -> 0 shader recompiles) */}
+      <pointLight
+        ref={lanternLightRef}
+        position={[0.24, 3.85, 0.0]}
+        color="#ffba66"
+        intensity={0}
+        distance={6.8}
+        decay={2}
+      />
 
       {/* Stainless steel rooftop guardrails with base plates & steel tension cables */}
       <group name="rooftop-guardrails">

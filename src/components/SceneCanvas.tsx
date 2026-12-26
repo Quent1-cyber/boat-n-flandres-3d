@@ -33,9 +33,9 @@ const BOAT_EXCLUSION_BOX = new THREE.Box3(
 );
 
 function clampOrbitTarget(target: THREE.Vector3): void {
-  target.x = THREE.MathUtils.clamp(target.x, -4.5, 4.5);
-  target.y = THREE.MathUtils.clamp(target.y, 0.75, 4.8);
-  target.z = THREE.MathUtils.clamp(target.z, -6.0, 6.2);
+  target.x = THREE.MathUtils.clamp(target.x, -2.5, 2.5);
+  target.y = THREE.MathUtils.clamp(target.y, 0.85, 3.8);
+  target.z = THREE.MathUtils.clamp(target.z, -4.2, 4.5);
 }
 
 function pushCameraOutsideBoat(cameraPos: THREE.Vector3): void {
@@ -189,8 +189,8 @@ function CameraController({
       enableDamping
       dampingFactor={0.07}
       minDistance={5.2}
-      maxDistance={23.0}
-      minPolarAngle={0.22}
+      maxDistance={18.5}
+      minPolarAngle={0.56}
       maxPolarAngle={Math.PI / 2 - 0.06}
       rotateSpeed={0.75}
       zoomSpeed={0.85}
@@ -213,9 +213,9 @@ export function SceneCanvas({
       antialias: !isLowPower,
       powerPreference: isLowPower ? ('low-power' as const) : ('high-performance' as const),
       toneMapping: THREE.ACESFilmicToneMapping,
-      toneMappingExposure: ambiance === 'night' ? 1.05 : ambiance === 'sunset' ? 1.08 : 1.02,
+      toneMappingExposure: 1.05,
     }),
-    [isLowPower, ambiance]
+    [isLowPower]
   );
 
   return (

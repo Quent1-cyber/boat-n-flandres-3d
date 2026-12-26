@@ -17,6 +17,11 @@ const FENDER_POSITIONS: Array<{ x: number; z: number; rotZ: number }> = [
   { x: -2.14, z: -5.25, rotZ: -0.12 },
 ];
 
+const FOAM_DAY_COLOR = new THREE.Color('#e4f2f8');
+const FOAM_NIGHT_COLOR = new THREE.Color('#587898');
+const RIPPLE_DAY_COLOR = new THREE.Color('#e4f4fc');
+const RIPPLE_NIGHT_COLOR = new THREE.Color('#7ca3c8');
+
 export function HouseboatHull({ ambiance, deckWoodTex }: HouseboatHullProps) {
   const isNight = ambiance === 'night';
   const rippleRingTex = useMemo(() => createWaterRippleRingTexture(), []);
@@ -84,15 +89,26 @@ export function HouseboatHull({ ambiance, deckWoodTex }: HouseboatHullProps) {
     const waterlineShadow = new THREE.MeshBasicMaterial({
       color: '#030b12',
       transparent: true,
-      opacity: isNight ? 0.45 : 0.34,
+      opacity: 0.34,
       depthWrite: false,
     });
     const waterlineFoam = new THREE.MeshBasicMaterial({
-      color: isNight ? '#587898' : '#e4f2f8',
+      color: '#e4f2f8',
       transparent: true,
-      opacity: isNight ? 0.14 : 0.22,
+      opacity: 0.22,
       depthWrite: false,
     });
+    const rippleRingMats = Array.from(
+      { length: 4 },
+      () =>
+        new THREE.MeshBasicMaterial({
+          map: rippleRingTex,
+          color: '#e4f4fc',
+          transparent: true,
+          opacity: 0.22,
+          depthWrite: false,
+        })
+    );
     return {
       pontoon,
       pontoonRing,
@@ -104,8 +120,9 @@ export function HouseboatHull({ ambiance, deckWoodTex }: HouseboatHullProps) {
       ropeMat,
       waterlineShadow,
       waterlineFoam,
+      rippleRingMats,
     };
-  }, [isNight]);
+  }, [rippleRingTex]);
 
   const chainGeometries = useMemo(() => {
     const createChain = (yEnds: number, sag: number) => {
@@ -132,7 +149,17 @@ export function HouseboatHull({ ambiance, deckWoodTex }: HouseboatHullProps) {
   useEffect(() => {
     return () => {
       rippleRingTex.dispose();
-      Object.values(materials).forEach((m) => m.dispose());
+      materials.pontoon.dispose();
+      materials.pontoonRing.dispose();
+      materials.chassis.dispose();
+      materials.stainless.dispose();
+      materials.cableMat.dispose();
+      materials.fenderBody.dispose();
+      materials.fenderCap.dispose();
+      materials.ropeMat.dispose();
+      materials.waterlineShadow.dispose();
+      materials.waterlineFoam.dispose();
+      materials.rippleRingMats.forEach((m) => m.dispose());
       chainGeometries.forEach((g) => g.dispose());
     };
   }, [rippleRingTex, materials, chainGeometries]);
@@ -149,16 +176,31 @@ export function HouseboatHull({ ambiance, deckWoodTex }: HouseboatHullProps) {
 
   useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
+    const alpha = 1 - Math.exp(-7.5 * dt);
     elapsedRef.current += dt;
     const t = elapsedRef.current;
 
+    materials.waterlineShadow.opacity = THREE.MathUtils.lerp(
+      materials.waterlineShadow.opacity,
+      isNight ? 0.45 : 0.34,
+      alpha
+    );
+    materials.waterlineFoam.opacity = THREE.MathUtils.lerp(
+      materials.waterlineFoam.opacity,
+      isNight ? 0.14 : 0.22,
+      alpha
+    );
+    materials.waterlineFoam.color.lerp(isNight ? FOAM_NIGHT_COLOR : FOAM_DAY_COLOR, alpha);
+
+    const targetRippleCol = isNight ? RIPPLE_NIGHT_COLOR : RIPPLE_DAY_COLOR;
     for (let i = 0; i < rippleAnchors.length; i++) {
       const mesh = rippleRefs.current[i];
       if (!mesh) continue;
-      const cycle = ((t * 0.34 + rippleAnchors[i].phase) % 1 + 1) % 1;
+      const cycle = (((t * 0.34 + rippleAnchors[i].phase) % 1) + 1) % 1;
       const s = 0.8 + cycle * 1.45;
       mesh.scale.set(s, s, 1);
-      const mat = mesh.material as THREE.MeshBasicMaterial;
+      const mat = materials.rippleRingMats[i];
+      mat.color.lerp(targetRippleCol, alpha);
       mat.opacity = Math.sin(cycle * Math.PI) * (isNight ? 0.16 : 0.28);
     }
   });
@@ -189,15 +231,9 @@ export function HouseboatHull({ ambiance, deckWoodTex }: HouseboatHullProps) {
           }}
           position={[r.x, 0.018, r.z]}
           rotation={[-Math.PI / 2, 0, 0]}
+          material={materials.rippleRingMats[i]}
         >
           <planeGeometry args={[1.4, 1.4]} />
-          <meshBasicMaterial
-            map={rippleRingTex}
-            color={isNight ? '#7ca3c8' : '#e4f4fc'}
-            transparent
-            opacity={0.22}
-            depthWrite={false}
-          />
         </mesh>
       ))}
 
